@@ -23,6 +23,7 @@ const SCRIPTS = [
   { rel: 'tools/car/probe-readonly.sh', carSide: true },
   { rel: 'tools/car/probe-audio-path.sh', carSide: true },
   { rel: 'tools/car/try-connman-tether.sh', carSide: true },
+  { rel: 'tools/car/diagnose-install.sh', carSide: true },
   // PC/WSL 侧：需要本地 coreutils 的 timeout 来给我们的二进制限时；不喂进车机
   { rel: 'tools/car/preflight-wireless.sh', carSide: false },
 ];

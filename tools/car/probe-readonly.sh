@@ -295,6 +295,22 @@ else
 fi
 say "    说明：应用包是 **build: unit**，由车机 updater **用车上 donor 的 oap-sdk 在车机上构建**（11-07 装 Store 时用的是 ts_diagnostic_service@4.20.2）；上面只列出候选，具体由 updater 自己选 ✓"
 
+# ── 前置能力：renderer ——**我们应用安装的硬前提**（应用声明 `mguNeeds: ["renderer"]`）。
+#    上游是在 **mgu-render 0.6.29** 那一版才加上 `mguProvides: "renderer"` 的
+#    （`git log -S mguProvides` → 37702a8 / f41dceb，2026-12-04 在 src/mgu-store 里核实 ✓），
+#    所以**更旧的 mgu-render 会让应用安装被 Store 直接拒绝**（`… needs a renderer: install … first`）✗。
+renderer_json=/var/opt/mgu-render/current/component.json
+if [ -f "$renderer_json" ]; then
+  renderer_ver=$(grep -o '"version"[[:space:]]*:[[:space:]]*"[^"]*"' "$renderer_json" 2>/dev/null | head -1 | grep -o '[0-9][0-9.]*')
+  if grep -q 'mguProvides' "$renderer_json" 2>/dev/null && grep -q 'renderer' "$renderer_json" 2>/dev/null; then
+    ok "mgu-render 声明了 renderer 能力（version=${renderer_ver:-?}）⇒ 我们的**应用**可以装 ✓"
+  else
+    bad "mgu-render **没有**声明 mguProvides=renderer（version=${renderer_ver:-?}）⇒ 我们的**应用会被 Store 拒绝** ✗；先在 Store 里把 mgu-render 更新到 **≥0.6.29**"
+  fi
+else
+  warn "没找到 $renderer_json —— 无法判断 renderer 能力（应用可能装不上；先确认车机上有 mgu-render）"
+fi
+
 found_deploy=0
 for f in /var/opt/mgu-deploy/package.json /usr/lib/node_modules/mgu-deploy/package.json \
          /usr/local/lib/node_modules/mgu-deploy/package.json; do

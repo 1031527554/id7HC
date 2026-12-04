@@ -77,7 +77,10 @@ wsl -d Ubuntu-22.04 -- bash -lc 'node tools/build/app-link-dryrun.js'   # 13 of 
    `docs/runbook-mgu.md` §2.2）——**仓库里永远没有它** ✓，车主也不必 `scp`/`chmod` ✓；
 2. tool 包（`hicar7-recv@0.1.0.tgz`）与 app 包（`hicar7_app@0.1.0.tgz`）由 `tools/pack/make-dist.ps1` 产出，
    `catalog.json` 里的 size/sha256 必须与产物一致（`validate-catalog` 校验）；
-3. `component.json` 声明 systemd 单元（含 `hicar7-recv-fw.service`，把放行规则**随组件**安装并在停止时清理）；
+3. **装前确认**（缺了 Store 会直接拒绝 ✗）：`mgu-deploy ≥ 0.7.0`、**`mgu-render ≥ 0.6.29`**
+   （应用声明了 `mguNeeds:["renderer"]`，而上游在 **0.6.29** 才加上 `mguProvides: "renderer"` ⇒ **更旧会让应用装不上**）；
+   `tools/car/probe-readonly.sh` 会逐条给结论 ✓；
+4. `component.json` 声明 systemd 单元（含 `hicar7-recv-fw.service`，把放行规则**随组件**安装并在停止时清理）；
 4. 装机路径与回滚见 `docs/packaging.md`、`docs/runbook-mgu.md`。
 
 ## 上车

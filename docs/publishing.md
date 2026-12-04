@@ -125,7 +125,7 @@ git -C src/<dir> status --porcelain     # 必须是空输出：上游零改动 �
 | 前提 | 为什么 | 本车实测 |
 |---|---|---|
 | `mgu-deploy` ≥ **0.7.0** | 我们的 tool 条目声明了 `requires` | 车上现成 **0.8.36** ✓ |
-| 一个提供 `renderer` 能力的工具 | 应用声明了 `mguNeeds: ["renderer"]` | 车上有 `mgu-render` ✓ |
+| 一个提供 `renderer` 能力的工具，**且 ≥ `mgu-render 0.6.29`** | 应用声明了 `mguNeeds: ["renderer"]`；上游在 **0.6.29** 才加上 `mguProvides: "renderer"` ⇒ **更旧会让应用安装被拒** ✗ | `probe-readonly.sh` 的「前置能力 · renderer」段给结论 |
 
 缺任何一条，Store 会**直接拒绝**安装 —— 这不是我们的 bug，是前置没满足。
 

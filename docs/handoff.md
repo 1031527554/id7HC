@@ -7,7 +7,7 @@
 
 **一句话**：**已公开发布** ✓（2026-12-04：源码推到 **https://github.com/1031527554/id7HC**，Store 源＝**tag `catalog` 的 Release**，并用**公开 URL**端到端验过 ✓）；**离车工作全部完成并逐项验证**（总闸退出码 0）；**ENET 已接入** ✓，**只读第一步已完成** ✓（阻塞 1 项 = 装机时才会创建的 41000 规则）。⇒ **唯一未完成项 = 在车上安装 + 按 runbook §7 验收**（**写操作，逐条单独授权**）。车主的是 **iDrive 7 + Harman Kardon**。
 
-> 📦 **发布信息（车主照抄即可）**：车机 **Store → Add source 填 `1031527554/id7HC` → 选 `Releases`**（**别选分支**）⇒ 装 tool（`hicar7-recv`）再装应用（`hicar7_app`）；装前确认 **`mgu-deploy ≥0.7.0`**（实车 0.8.36 ✓）、**`renderer`** 提供者（`mgu-render` ✓）、**`oap-sdk` donor**（Store 自带 ✓）。发布后验证脚本：`node tools/pack/verify-store-source.js`（只用公开 URL，预期 10 项全过 ✓）。
+> 📦 **发布信息（车主照抄即可）**：车机 **Store → Add source 填 `1031527554/id7HC` → 选 `Releases`**（**别选分支**）⇒ 装 tool（`hicar7-recv`）再装应用（`hicar7_app`）；装前确认 **`mgu-deploy ≥0.7.0`**（实车 0.8.36 ✓）、**`mgu-render ≥0.6.29`**（⚠️ 上游在 0.6.29 才加 `mguProvides: renderer`；**更旧会让应用安装被拒** ✗，见 runbook §1）、**`oap-sdk` donor**（Store 自带 ✓）。**身份文件已随 tool 包**（不必手工放 ✓）。装失败时跑 `tools/car/diagnose-install.sh`（只读，一次拿齐证据 ✓），发布后验证 `node tools/pack/verify-store-source.js` ✓。
 
 > ⚠️ **判据更正（2026-12-04 实测）**：**不要用 `ping <车机IP>` 判断"接上没有"** ✗ —— 本车 nft 的 `icmp accept` 只给 `vlan73`/`wlan_bridge`，**`socnet0`（169.254.x）上 ping 本来就不会通**；实测 **`ping` 4/4 超时、但 `TCP 22` 通**（`arp` 里车机 MAC `<车机MAC>` **Reachable**）⇒ 正确判据是 **TCP 22 可达**（或直接 `ssh` 一次）。
 

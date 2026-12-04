@@ -166,7 +166,10 @@ sh tools/car/probe-readonly.sh            # 打屏；要看落盘就传个路径
    ⚠️ **不要选"分支"** —— 分支通道按 `mgu-repo.json` 的 `service` 找 `native/hicar7-recv/hicar7-recv`，我们没有那个路径 ✗。
 3. **装之前确认三个前提**（缺了 Store 会直接拒绝或应用装不上）：
    - `mgu-deploy ≥ 0.7.0`（看 `/var/opt/mgu-deploy/current` 软链；**实车 0.8.36 ✓**）；
-   - 一个提供 **`renderer`** 能力的工具（`mgu-render`，实车 ✓）—— 应用声明了 `mguNeeds:["renderer"]`；
+   - 一个提供 **`renderer`** 能力的工具，**且必须是 `mgu-render ≥ 0.6.29`** —— 应用的 `mguNeeds:["renderer"]`
+     要靠它；上游是在 **0.6.29** 那一版才加上 `mguProvides: "renderer"` 的，**更旧的版本会让应用安装被 Store
+     直接拒绝**（`… needs a renderer: install … first` ✗）。先在 Store 里更新 `mgu-render` 再装我们的应用；
+     `probe-readonly.sh` 的「前置能力 · renderer」段会直接给出结论 ✓；
    - 一个提供 **`oap-sdk`** 的 **donor**（**应用包是 `build: unit`，由车机 updater 用车上 donor 的 oap-sdk 在车机上构建**）——
      Store 应用自身就带（11-07 装 Store 时用的是 `ts_diagnostic_service@4.20.2`）；`probe-readonly.sh` 的
      **「装机前提 · OAP 生态」** 段会列出候选 ✓。⚠️ 顺带更正一个我犯过的错：OAP 应用在 **`/var/opt/public/oap/`**
