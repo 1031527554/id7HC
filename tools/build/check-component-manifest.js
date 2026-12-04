@@ -67,13 +67,26 @@ ok('kind 是上游出现过的取值', ['tool', 'app', 'driver'].includes(ours.k
 ok('version 形如 x.y.z', /^\d+\.\d+\.\d+$/.test(ours.version), 'version=' + ours.version);
 ok('files 非空', Array.isArray(ours.files) && ours.files.length > 0);
 
-/* 内部引用自洽：from 指的文件真的在 */
+/* 内部引用自洽：from 指的文件真的在。
+   **唯一例外**：`openhc-identity.json` —— 它**绝不进仓库**（从公开的 OpenHC APK 取出，见 runbook §2.2），
+   而是在 `tools/pack/make-dist.ps1` 打包时从仓库外**暂存**进来、打完立刻删掉 ✓。
+   所以这里反过来断言"**仓库里不能有它**"（证明暂存真的清掉了 ✓），并允许它不在源码树里 ✓。 */
+const IDENTITY_NAME = 'openhc-identity.json';
 const missingFrom = [];
+let identityLeak = null;
 for (const f of ours.files) {
-  if (!f.path || !f.from) missingFrom.push('(缺 path/from)');
-  else if (!fs.existsSync(path.join(compDir, f.from))) missingFrom.push(f.from);
+  if (!f.path || !f.from) { missingFrom.push('(缺 path/from)'); continue; }
+  if (f.path === IDENTITY_NAME) {
+    const inRepo = path.join(compDir, IDENTITY_NAME);
+    if (fs.existsSync(inRepo)) identityLeak = inRepo;
+    continue;
+  }
+  if (!fs.existsSync(path.join(compDir, f.from))) missingFrom.push(f.from);
 }
-ok('files[].from 指向的文件都存在', missingFrom.length === 0, '缺少：' + missingFrom.join(', '));
+ok('files[].from 指向的文件都存在（身份文件除外，它打包时注入）', missingFrom.length === 0, '缺少：' + missingFrom.join(', '));
+ok('身份文件不在仓库里（打包时才暂存、打完即删）', identityLeak === null,
+  identityLeak ? '仓库里居然有它：' + identityLeak : 'ok');
+ok('身份文件在清单里、且声明为 0600', ours.files.some((f) => f.path === IDENTITY_NAME && String(f.mode) === '0600'));
 ok('files[].mode 是四位八进制串', ours.files.every((f) => /^0[0-7]{3}$/.test(String(f.mode))));
 
 const unitNames = new Set((ours.units || []).map((u) => u.name));

@@ -13,7 +13,8 @@
     { "path": "fw.sh", "from": "fw.sh", "mode": "0755" },
     { "path": "LICENSE", "from": "LICENSE", "mode": "0644" },
     { "path": "NOTICE", "from": "NOTICE", "mode": "0644" },
-    { "path": "hicar7-recv.default.example", "from": "systemd/hicar7-recv.default.example", "mode": "0644" }
+    { "path": "hicar7-recv.default.example", "from": "systemd/hicar7-recv.default.example", "mode": "0644" },
+    { "path": "openhc-identity.json", "from": "openhc-identity.json", "mode": "0600" }
   ],
   "check": ["check.sh"],
   "units": [

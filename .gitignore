@@ -29,9 +29,12 @@
 # ── 任何层级的 VCS 目录（上游克隆自带）─────────────────────────────────────────
 .git/
 
-# ── 车机身份资产：含 nearby 三段密钥与认证服务身份，**绝不入库、绝不进包** ────────
-# 它的合法来源是官方 OpenHC 正式安装包（见 docs/runbook-mgu.md「身份文件从哪来」），
-# 存放位置建议放在仓库之外，例如 ~/.config/hicar7/openhc-identity.json（0600，root）。
+# ── 车机身份资产：含 nearby 三段密钥与认证服务身份，**绝不入库** ────────────────
+# 但**按上游模型"构建时打进安装包"**：tools/pack/make-dist.ps1 从仓库外（$env:HICAR7_IDENTITY，
+# 默认 ~/.config/hicar7/openhc-identity.json）**暂存**一份进组件目录、打完在 finally 里立刻删掉 ✓。
+# 所以"不进仓库"是真的（check-repo-layout / check-component-manifest 各有一条守它 ✓），
+# 但**发布出去的包会含它** —— 它取自公开的 OpenHC APK，不是车主独有密钥（见 docs/runbook-mgu.md §2.2）✓。
+# 它的合法来源是官方 OpenHC 正式安装包，存放位置建议在仓库之外（0600，root）。
 openhc-identity.json
 **/openhc-identity.json
 *identity*.json

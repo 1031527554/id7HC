@@ -123,6 +123,20 @@ for (const c of catalog.components || []) {
 ok('mguNeeds 是非空的小写能力名数组（上游 updater 的规则）', badNeeds.length === 0, badNeeds.join(', '));
 ok('requires 是 {组件: x.y.z} 形状', badRequires.length === 0, badRequires.join(', '));
 
+/* 8) 仓库树里**绝不能有**身份/信任库资产 ✓ —— 2026-12-04 起身份文件**打进 tool 包**（上游模型：
+   构建时打进安装包、车主不必手工 scp），但**绝不入库**；打包器只在暂存的那一瞬间把它放进组件目录，
+   `finally` 里立刻删掉 ✓。这条就是"暂存真的被清掉了"的机械证据。 */
+const hygienePaths = [
+  path.join(root, 'openhc-identity.json'),
+  path.join(root, 'native', 'hicar7-recv', 'openhc-identity.json'),
+  path.join(root, 'tools', 'pack', 'openhc-identity.json'),
+  path.join(root, 'trust.bin'),
+  path.join(root, 'native', 'hicar7-recv', 'trust.bin'),
+];
+const leakedAssets = hygienePaths.filter((p) => fs.existsSync(p));
+ok('仓库树里没有身份/信任库资产（只随包、绝不入库）', leakedAssets.length === 0,
+  leakedAssets.map((p) => p.replace(root + path.sep, '')).join(', '));
+
 console.log('\n' + checks + ' checks, ' + failures + ' failures');
 const usingReleaseUrls = (catalog.components || [])
   .some((c) => String((c.artifact || {}).url || '').indexOf('https://') === 0);

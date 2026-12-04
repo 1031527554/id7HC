@@ -178,8 +178,8 @@ git -C src/<dir> status --porcelain     # 必须是空输出：上游零改动 �
 
 | 产物 | 文件名 | 字节 | sha256 |
 |---|---|---|---|
-| tool 包 | `hicar7-recv@0.1.0.tgz` | 938205 字节 | `00260c33…` |
-| 应用包 | `hicar7_app@0.1.0.tgz` | 126950 字节 | `f69ff71c…` |
+| tool 包 | `hicar7-recv@0.1.0.tgz` | 938608 字节 | `1a93ec88…` |
+| 应用包 | `hicar7_app@0.1.0.tgz` | 126775 字节 | `058f9162…` |
 
 ### 5.5 本仓库的实际取值（2026-12-04 起）
 
@@ -246,9 +246,14 @@ Get-ChildItem -Recurse -File |
 #    · src/** 与 oracle/** —— 上游自带的本机路径（.gradle 缓存、脚本里的仓库路径）；
 #    · native/hicar7-recv/build/** 与 tools/target-build/out/** —— 二进制/日志里的构建机路径，
 #      已被 .gitignore 排除；
-#    · tools/ 里少数几个脚本仍写死了本机路径 —— **待维护者改成相对路径**
-#      （已知欠账，见私有笔记 §3），它们会被 ① 命中。
+#    · tools/ 里那几个脚本已改成**相对推导 / `$HOME` + 通配**（2026-12-04 修完，① 现在应为 0 命中）✓
 ```
+
+> **发布面里有一处"故意带出去"的东西** ✓：`hicar7-recv@0.1.0.tgz` **内含身份文件 `openhc-identity.json`**
+> （装机后自动落到 `/var/opt/hicar7-recv/openhc-identity.json`，`0600`）。它**不在仓库里** —— 是打包时从仓库外
+> **暂存**进组件目录、打完立刻删掉（`tools/pack/make-dist.ps1`），而且它取自**公开的 OpenHC APK**
+> ⇒ **不构成新增泄露** ✓；若不想让它随公开包走，就别把含身份的 tool 包传到公开 Release（改为私下交付）✓。
+> 细节见 [runbook-mgu.md](runbook-mgu.md) §2.2 与 [packaging.md](packaging.md) §6。
 
 > 真值（脱敏前是什么、被换成了哪个占位）记在**仓库之外**：
 > `C:\Users\<本机用户目录>\.config\hicar7\local-only-notes.md`。**不要提交那个文件。**

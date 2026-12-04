@@ -42,7 +42,7 @@
 | 里程碑 | 状态 | 证据 |
 |---|---|---|
 | M0 车机实机探测 | ✅ | `docs/m0-findings.md`（含改动审计：仅两条运行时 nft 规则 + 随包的持久化单元；探测前后 `/tmp` 288→288、`/dev/shm` 382→382） |
-| 放行持久化（端口放行随组件安装） | ✅ | `native/hicar7-recv/src/service/fw.sh` + `systemd/hicar7-recv-fw.service`；装机干跑 **45 of 45** |
+| 放行持久化（端口放行随组件安装） | ✅ | `native/hicar7-recv/src/service/fw.sh` + `systemd/hicar7-recv-fw.service`；装机干跑 **47 of 47** |
 | M3 硬件解码（VA-API / iHD） | ✅ | `src/media/vaapi_decoder.*`；解码器**明确拒绝不支持的特性**并给原因；降级路径已实测 |
 | M6 音频（ALSA 直连 + 每路增益/焦点） | ✅ | `src/media/alsa_audio_sink.*`、`src/dmsdp/audio/*`；module-4 焦点接线；**不做采样级混音**（见限制） |
 | 配对：连接码 + **二维码** | ✅ | `src/nearby/pairing_qr_code.*` + 应用 `qr_display.js`/`renderer.js`；实测 `status.pairingQr` **7/7**、位图 **14/14** |
@@ -63,7 +63,7 @@ wsl -d Ubuntu-22.04 -- bash -lc 'node tools/app/check-pairing-status.js <身份�
 wsl -d Ubuntu-22.04 -- bash -lc 'node tools/app/check-wifi-codes.js'                  # 起网短码三处一致
 # 3) 产物与装机一致性
 node tools/pack/validate-catalog.js                                    # 与产物一致：OK
-wsl -d Ubuntu-22.04 -- bash -lc 'node tools/build/install-dryrun.js'    # 45 of 45
+wsl -d Ubuntu-22.04 -- bash -lc 'node tools/build/install-dryrun.js'    # 47 of 47
 wsl -d Ubuntu-22.04 -- bash -lc 'node tools/build/app-link-dryrun.js'   # 13 of 13
 ```
 
@@ -72,7 +72,9 @@ wsl -d Ubuntu-22.04 -- bash -lc 'node tools/build/app-link-dryrun.js'   # 13 of 
 
 ## 装到车上（Store）
 
-1. 身份文件从官方 APK 取出（`docs/runbook-mgu.md` §2.2），放到**仓库之外**，车机上 `0600`；
+1. **身份文件不用手工放** ✓：它**打进 tool 包**、装机时自动落到 `/var/opt/hicar7-recv/openhc-identity.json`（`0600`）。
+   包里那份是**打包时**从仓库外注入的（`HICAR7_IDENTITY`，默认 `~/.config/hicar7/openhc-identity.json`；来源与发布面说明见
+   `docs/runbook-mgu.md` §2.2）——**仓库里永远没有它** ✓，车主也不必 `scp`/`chmod` ✓；
 2. tool 包（`hicar7-recv@0.1.0.tgz`）与 app 包（`hicar7_app@0.1.0.tgz`）由 `tools/pack/make-dist.ps1` 产出，
    `catalog.json` 里的 size/sha256 必须与产物一致（`validate-catalog` 校验）；
 3. `component.json` 声明 systemd 单元（含 `hicar7-recv-fw.service`，把放行规则**随组件**安装并在停止时清理）；

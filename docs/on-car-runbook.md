@@ -152,14 +152,15 @@ sh tools/car/probe-readonly.sh            # 打屏；要看落盘就传个路径
 | 车机蓝牙地址 | 从车机界面/BMW 工具读出真实地址（MGU 的 Linux 侧读不到） | 形如 `AA:BB:CC:DD:EE:FF`；**不能用** `02:00:00:00:00:00`（`build_pairing_qr` 会拒绝） |
 | 连接码 | 定下这次要显示的 6 位数字 | `--pin 123456`（保留前导 0） |
 | 键盘位图可画 | 应用只支持 ASCII 字模 | 状态文案里**不要**出现中文（中文的原因要去日志看） |
-| 离车全绿 | `sh tools/build/isolated.sh`、`node tools/app/run-tests.js`、`install-dryrun`、`app-link-dryrun`、`validate-catalog` | 25106 checks / 686 用例 / 0 失败；应用 457 checks；45 of 45；13/13 |
+| 离车全绿 | `sh tools/build/isolated.sh`、`node tools/app/run-tests.js`、`install-dryrun`、`app-link-dryrun`、`validate-catalog` | 25106 checks / 686 用例 / 0 失败；应用 457 checks；47 of 47；13/13 |
 
 ## 1. 装到车上
 
 **装法（2026-12-04 起的主路径：车机 Store 加源）** —— 完整的发布/源说明见 [`publishing.md`](publishing.md)：
 
-1. **先准备身份文件**（仓库外取来）：把 `openhc-identity.json` 放到车机 `/var/opt/hicar7-recv/openhc-identity.json`，
-   `root:root 0600`（**改状态** ⇒ 单独授权；漏了这一步服务起不来，见下面的"假通过"）。
+1. **身份文件不用你手工放** ✓（2026-12-04 起）：它**打进 tool 包**，装机时由 `component.json` 的 `files[]` 自动落到
+   `/var/opt/hicar7-recv/openhc-identity.json`（`0600`）。包里的那份是**打包时**从仓库外注入的（`HICAR7_IDENTITY`，
+   来源见 `docs/runbook-mgu.md` §2.2）⇒ **仓库里永远没有它** ✓，也不必再 `scp`/`chmod` ✓。
 2. **Store → Sources → Add source**：填 **`1031527554/id7HC`**（或 `https://github.com/1031527554/id7HC`），
    出现选单后**选 `Releases`** ⇒ 它会去取 **tag 名为 `catalog` 的 Release** 里的 `catalog.json` 与产物。
    ⚠️ **不要选"分支"** —— 分支通道按 `mgu-repo.json` 的 `service` 找 `native/hicar7-recv/hicar7-recv`，我们没有那个路径 ✗。

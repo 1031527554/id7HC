@@ -205,14 +205,9 @@ if (!fsyncBlocked) {
         }
     }
 
-    /* 包里**绝不能**出现身份资产：它含 nearby 三段密钥与认证服务身份，属于设备私有数据。
-       （这条是负向断言——正向断言只能证明"该有的都有了"，证明不了"不该有的没带上"。） */
-    const forbidden = ['openhc-identity.json', 'identity.json', 'trust.bin'];
-    for (const name of forbidden) {
-        const inTree = fs.existsSync(path.join(current, name)) ||
-            fs.existsSync(path.join(R, 'var', 'opt', 'hicar7-recv', name));
-        check('落位文件里没有 ' + name, !inTree);
-    }
+    /* 身份文件：**必须**打进包并落位（2026-12-04 起改成"构建时打进安装包"——上游模型如此，
+       车主因此不必手工 scp ✗✓；仓库里仍然**绝不放**它，见 tools/pack/check-repo-layout.js 的那条）。
+       `trust.bin` 与其它身份变体仍然**绝不**能出现 ✗（那是运行期生成的信任库/别的身份，不该随包分发）。 */
     {
         // 只看**成员名**，不要在整包字节里搜字符串：二进制里本来就嵌着
         // `openhc-identity.json` / `trust.bin` 这两个**默认路径**（那是路径，不是密钥）。
@@ -227,8 +222,18 @@ if (!fsyncBlocked) {
             at += 512 + Math.ceil(size / 512) * 512;
         }
         check('产物成员列表可解析（>3 项）', members.length > 3, members.length + ' 项');
-        const leaked = members.filter((m) => forbidden.some((n) => m === n || m.endsWith('/' + n)));
-        check('产物里没有身份/信任库**成员**', leaked.length === 0, leaked.join(', ') || 'ok');
+        const hasIdentity = members.some((m) => m === 'openhc-identity.json' || m.endsWith('/openhc-identity.json'));
+        check('产物里**带**身份文件（openhc-identity.json）', hasIdentity);
+        const leaked = members.filter((m) =>
+            ['identity.json', 'trust.bin'].some((n) => m === n || m.endsWith('/' + n)));
+        check('产物里没有 trust.bin / 其它身份文件', leaked.length === 0, leaked.join(', ') || 'ok');
+        // 落位树：身份文件必须在 `current/` 下，且权限是组件声明里的 0600
+        const placed = path.join(current, 'openhc-identity.json');
+        check('身份文件已落位', fs.existsSync(placed), placed.replace(R, '<root>'));
+        if (fs.existsSync(placed)) {
+            const mode = fs.statSync(placed).mode & 0o777;
+            check('身份文件权限 = 0600', mode === 0o600, 'mode=' + mode.toString(8));
+        }
     }
 
     const unitNames = (component.units || []).map((u) => u.name);    const enableTargets = new Map((component.enable || []).map((e) => [e.unit, e.target]));

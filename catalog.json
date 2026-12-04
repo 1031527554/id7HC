@@ -10,8 +10,8 @@
       "version": "0.1.0",
       "artifact": {
         "name": "hicar7-recv@0.1.0.tgz",
-        "size": 938205,
-        "sha256": "00260c3341dd189e52349ad1bf312029b8fe49cd967f4e327c7013464e1fd2ca",
+        "size": 938608,
+        "sha256": "1a93ec88b8ee1b898ff970bcc5222a1a70a6d6aa5ba653f9187a5ec77d762631",
         "url": "https://github.com/1031527554/id7HC/releases/download/catalog/hicar7-recv@0.1.0.tgz"
       },
       "requires": {
@@ -32,8 +32,8 @@
       "version": "0.1.0",
       "artifact": {
         "name": "hicar7_app@0.1.0.tgz",
-        "size": 126950,
-        "sha256": "f69ff71ce2d1d75ec96c0d359ed71c15973e1c35a9459128422d87d3c052b7d5",
+        "size": 126775,
+        "sha256": "058f916276e8128ecf43392d7644459278bf0eee4d69fa9a6965dda8359e6b59",
         "url": "https://github.com/1031527554/id7HC/releases/download/catalog/hicar7_app@0.1.0.tgz"
       },
       "build": "unit",

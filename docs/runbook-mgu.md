@@ -34,7 +34,7 @@ ls -l /run/hicar7-recv/                 # control/events socket（RuntimeDirecto
   0755 会让它**永远连不上**且服务日志毫无异常。收紧到同组可连用 `--socket-mode 660`（在 unit 的
   `ExecStart` 里加），并确保应用在同一组。
 - `Restart=always` 是刻意的：一次会话结束后 `--serve` 会退出，我们要的是"随时等下一台手机"；连败 5 次会被 `StartLimitBurst` 停下，原因留在 journal 里。
-- 身份文件由安装者放到 `/var/opt/hicar7-recv/openhc-identity.json`（**不进仓库**）；文件不合法时服务会退出码 3 并给出原因。来源见 §2.2。
+- 身份文件**打进 tool 包**、装机时由 `component.json` 的 `files[]` 自动落到 `/var/opt/hicar7-recv/openhc-identity.json`（`0600`）✓；**仓库里绝不放它** —— 打包时从仓库外**暂存**进组件目录、`finally` 里立刻删掉（`check-repo-layout` 有一条守这个 ✓）。文件不合法时服务会退出码 3 并给出原因。来源见 §2.2。
 
 ### 2.2 身份文件从哪来（`openhc-identity.json`）
 
@@ -52,14 +52,16 @@ sha256sum OpenHC-0.3.0.apk      # 应为 cf61b4a4bc4da941230d7bca043b3e1816b7721
 unzip -p OpenHC-0.3.0.apk assets/openhc-identity.json > openhc-identity.json
 # 3) 先本地校验形状（只报合规性，不打印任何密钥）
 node tools/app/check-identity.js openhc-identity.json
-# 4) 放车上（放**仓库之外**的机器上留底，例如 ~/.config/hicar7/）
-scp openhc-identity.json root@<车机>:/var/opt/hicar7-recv/openhc-identity.json
-ssh root@<车机> 'chmod 600 /var/opt/hicar7-recv/openhc-identity.json'
+# 4) 放到**仓库之外**留底（例如 ~/.config/hicar7/openhc-identity.json）——
+#    打包时 make-dist.ps1 会把它**打进 tool 包**（车主不必手工 scp）：
+#      $env:HICAR7_IDENTITY = "$env:USERPROFILE\.config\hicar7\openhc-identity.json"   # 默认就是它
+#      powershell -File tools\pack\make-dist.ps1
 ```
 
 - 备选（官方包拿不到时）：作者在 release 说明里指向的分支 `https://github.com/LinkeZhang/OpenHC/releases`；或去仓库提 Issue 索取。
 - **走不通的路**：自己从源码构建 OpenHC（构建仍要外部提供该文件，作者那份不在仓库：`git log --all -- '*openhc-identity*'` 为空）；反编译华为应用/车机固件去凑参数（**红线**，上游 README 同样禁止）。
-- **保密**：这份文件含三段密钥 → 不进仓库、不外发、不进日志。`.gitignore` 已挡住 `openhc-identity.json` / `trust.bin` / 车上下来的日志；装机干跑也会断言**产物与落位树里都没有**这些文件。
+- **它怎么随包走**（2026-12-04 起，按上游模型"构建时打进安装包" ✓）：`tools/pack/make-dist.ps1` 从仓库外**暂存**一份到组件目录 → 上游打包器把 `openhc-identity.json`（`0600`）打进 tool 包 → `finally` 里**立刻删掉**暂存副本 ✓。⇒ **仓库里永远没有它**（`.gitignore` 挡着，`check-repo-layout.js` 与 `check-component-manifest.js` 各有一条守这个 ✓），而装机后它自动落到 `/var/opt/hicar7-recv/openhc-identity.json` ✓。
+- **发布面（如实说明）**：**发布出去的 tool 包会含这份身份** ✗✓ —— 它取自**公开的 OpenHC APK**（上面的 `unzip -p`，任何人都能下载同一份），所以这**不构成新增泄露** ✓；但它确实是"随包公开"的东西，如果不想这样，就别把含身份的包传到公开 Release（改为私下交付）✓。日志里仍然**不打**密钥 ✓；装机干跑现在断言"包里**带**它、且落位权限 = `0600`" ✓。
 - 唯一需要你车机**真实**信息的地方是蓝牙地址：`--bluetooth <车机蓝牙地址>`（`DeviceId = f(modelId, subModelId, 蓝牙地址)`；换车或换蓝牙适配器等于换一台车，要重新配对）。
 4. 卸载/回滚走 Store 自己的功能；组件 `uninstallable: true`。
 

@@ -14,7 +14,7 @@
 | 检查 | 命令 | 期望 |
 |---|---|---|
 | C++ 单元测试 + 向量 | `wsl -d Ubuntu-22.04 -- bash -lc 'EXCLUDE="" TEST_EXCLUDE="" sh /mnt/c/.../tools/build/isolated.sh'` | `25106 checks, 0 failures, 686 cases`；`316` 向量；0 告警；`MAX_GLIBC=2.25` |
-| 装机干跑（上游装机程序） | `node tools/build/install-dryrun.js`（Linux/WSL） | `45 of 45 checks ok` |
+| 装机干跑（上游装机程序） | `node tools/build/install-dryrun.js`（Linux/WSL） | `47 of 47 checks ok` |
 | 应用构建（上游 OAP 链接器） | `node tools/build/app-link-dryrun.js` | `13 of 13 checks ok` |
 | 服务端到端（TCP 基线） | `powershell -File tools/build/regression-serve.ps1` | 与 `tools/build/serve-baseline.json` **完全一致** |
 | 真实传输（unix socket） | `node tools/app/regression-unix.js` | `8 of 8 checks ok` |

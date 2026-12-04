@@ -110,6 +110,10 @@ VERDICT: OK（<= GLIBC_2.27）
 上面 §1 走的是**分支通道**（车机构建源码包）；这一节补上**发布通道**：预打包的产物 + 目录清单。
 
 ```powershell
+# 0) 身份文件**打进 tool 包**（2026-12-04 起，上游模型"构建时打进安装包" ✓）：
+#    make-dist 从**仓库外**取一份（$env:HICAR7_IDENTITY，默认 ~/.config/hicar7/openhc-identity.json），
+#    **暂存**进组件目录 → 打包器把它作为 files/openhc-identity.json（0600）打进包 → finally 里立刻删掉 ✓。
+#    ⇒ 仓库里永远没有它；三道守卫：check-repo-layout / check-component-manifest / install-dryrun ✓。
 # 1) 生成产物（需要 Windows 侧 node，因为要用 mgu-store 的 deploy/hu artifact）；
 #    它会把仓库根的 catalog.json 一并放进 dist/，所以 dist/ 本身就是"可当源"的目录
 powershell -ExecutionPolicy Bypass -File tools\pack\make-dist.ps1
@@ -162,7 +166,7 @@ catalog 校验只证明"哈希对得上"，证明不了"它装得上、也卸得
 node tools\build\install-dryrun.js              # 默认用 dist\hicar7-recv@0.1.0.tgz
 ```
 
-**实测（Linux/WSL）**：`45 of 45 checks ok`。其中 unit 的 enable 目标是 **`oapcontroller.service`**（iDrive 7 的约定：我们的工具服务挂在应用控制器上，见 mgu-deploy 对自己 mgu-renderd.service 的描述——"enabled for oapcontroller.service"）；挂 `multi-user.target` 会让服务与应用控制器的启动次序脱钩，车上表现为"应用在跑、服务还没起来" —— `install` 退出码 0、三个文件按声明落位且**执行位正确**、
+**实测（Linux/WSL）**：`47 of 47 checks ok`。其中 unit 的 enable 目标是 **`oapcontroller.service`**（iDrive 7 的约定：我们的工具服务挂在应用控制器上，见 mgu-deploy 对自己 mgu-renderd.service 的描述——"enabled for oapcontroller.service"）；挂 `multi-user.target` 会让服务与应用控制器的启动次序脱钩，车上表现为"应用在跑、服务还没起来" —— `install` 退出码 0、三个文件按声明落位且**执行位正确**、
 **unit 装到 `etc/systemd/system` 并 enable 到 `multi-user.target.wants`**、**recmgr 白名单加入 `hicar7-recv`**、
 `status --json` 里该组件的 `units[0].enabled == "enabled"`、`uninstall` 退出码 0 且**文件/unit/recmgr 条目全部清掉**。
 

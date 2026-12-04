@@ -24,13 +24,30 @@ if (-not (Test-Path $serviceBinary)) {
     throw "缺少 $serviceBinary：先在 WSL 里跑 native/hicar7-recv/build-service-zig.sh"
 }
 
+# ── 身份文件：**不进仓库**，但**打进 tool 包**（上游模型：连接参数构建时打进安装包 ✓）
+#    这样装机后它自动落在 /var/opt/hicar7-recv/openhc-identity.json（0600），车主不必手工 scp ✓。
+#    来源：$env:HICAR7_IDENTITY，默认 ~/.config/hicar7/openhc-identity.json（从**公开的 OpenHC APK** 取出，
+#    见 docs/runbook-mgu.md §2.2 —— 它本来就在公网上可下载，不是车主独有密钥）。
+$identitySrc = if ($env:HICAR7_IDENTITY) { $env:HICAR7_IDENTITY } else { Join-Path $env:USERPROFILE '.config\hicar7\openhc-identity.json' }
+if (-not (Test-Path $identitySrc)) {
+    throw "缺少身份文件 $identitySrc —— 设 HICAR7_IDENTITY=<路径>（来源见 docs/runbook-mgu.md §2.2）；包里必须带它，否则装完服务起不来"
+}
+$identityStaged = Join-Path $recvDir 'openhc-identity.json'
+if (Test-Path $identityStaged) { throw "组件目录里已经有 $identityStaged ✗ —— 它绝不该留在仓库里（先删掉）" }
+Write-Host "==== 身份文件：$identitySrc → 打进 tool 包（openhc-identity.json，0600）"
+Write-Host "     注意：**发布出去的包会含这份身份**（它取自公开 APK；仓库里仍然绝不放它）"
+
 Write-Host "==== tool: hicar7-recv@$recvVer"
+Copy-Item -Force $identitySrc $identityStaged
 Push-Location $mguStore
 try {
     node deploy/hu artifact $recvDir --out $dist | Out-Null
 } finally {
     Pop-Location
+    # 无论打包成功与否都要把暂存的身份文件清掉 ⇒ 仓库/组件目录里不留它 ✓
+    if (Test-Path $identityStaged) { Remove-Item -Force $identityStaged }
 }
+if (Test-Path $identityStaged) { throw "暂存的身份文件没清掉：$identityStaged" }
 
 Write-Host "==== app: hicar7_app@$appVer (source package, build:unit)"
 $appTgz = Join-Path $dist "hicar7_app@$appVer.tgz"

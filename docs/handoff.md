@@ -20,7 +20,7 @@
 | 文档与代码一致 | 29 checks / 0 失败 |
 | 车机上机脚本语法 | 4 个：`probe-readonly` / **`probe-audio-path`** / `preflight-wireless` / `try-connman-tether` |
 | 门禁新增防线 | **产物二进制 = 构建产物（逐字节 cmp）** ✓（12-02 踩过"打进旧二进制" ✗）|
-| 产物 | `dist/hicar7-recv@0.1.0.tgz` **938,205 B** `00260c33…`；`dist/hicar7_app@0.1.0.tgz` **126,950 B** `f69ff71c…`；`catalog` 与产物一致 ✓ |
+| 产物 | `dist/hicar7-recv@0.1.0.tgz` **938,608 B** `1a93ec88…`；`dist/hicar7_app@0.1.0.tgz` **126,775 B** `058f9162…`；`catalog` 与产物一致 ✓ |
 | 上游 | mgu-store / OpenHC **零改动** ✓ |
 
 **12-01 之后新增了什么**（细节见 `docs/porting-notes.md` 台账 **189–195** 行）
@@ -71,7 +71,7 @@
 | 里程碑 | 关键证据 |
 |---|---|
 | **M0 实机探测** | `docs/m0-findings.md`（含车机改动审计：仅两条运行时 nft 规则 + 随包的持久化单元）；探测前后 `/tmp` 288→288、`/dev/shm` 382→382 |
-| **放行持久化** | `fw.sh` + `hicar7-recv-fw.service`（幂等插入 + 每 15 s 复查 + 停止清理）；装机干跑 **45 of 45** |
+| **放行持久化** | `fw.sh` + `hicar7-recv-fw.service`（幂等插入 + 每 15 s 复查 + 停止清理）；装机干跑 **47 of 47** |
 | **M3 硬解** | `media/h264_nal`（Annex-B/SPS）+ `media/va_api`（dlopen 可注入）+ `media/vaapi_decoder` + `--serve --decode`；降级路径已实测 |
 | **M6 音频** | `media/alsa_api` + `media/alsa_audio_sink`（每路增益/静音/焦点）+ `dmsdp/audio/audio_session`（状态机/消息层/参数）+ module 4 焦点接线 + `--serve --audio`；摘要字段已实测 |
 | **二维码配对** | `nearby/pairing_qr_code`（载荷）+ `serve` 的 `status.pairingQr/pairingQrReason`（实测 7/7）+ 应用 `qr_display`/`renderer`/`app.js`（应用套件 457 checks）|
@@ -149,7 +149,7 @@ wsl -d Ubuntu-22.04 -- bash -lc 'sh tools/build/isolated.sh'
 wsl -d Ubuntu-22.04 -- bash -lc 'node tools/app/run-tests.js; node tools/app/check-qr-display.js; node tools/app/check-pairing-status.js <身份文件>'
 # 产物与装机
 node tools/pack/validate-catalog.js        # OK
-wsl -d Ubuntu-22.04 -- bash -lc 'node tools/build/install-dryrun.js'   # 45 of 45
+wsl -d Ubuntu-22.04 -- bash -lc 'node tools/build/install-dryrun.js'   # 47 of 47
 wsl -d Ubuntu-22.04 -- bash -lc 'node tools/build/app-link-dryrun.js'  # 13/13
 ```
 | 项 | 值 |
@@ -204,7 +204,7 @@ wsl -d Ubuntu-22.04 -- bash -lc 'sh tools/car/preflight-wireless.sh <身份> <�
 ### 打包与合规（第 90 轮补齐）
 
 - 两个包**各带 `LICENSE` + `NOTICE`**；根有 `LICENSE`（与派生源 OpenHC **逐字节同文**，SHA256 `3972DC97…`）与 `THIRD_PARTY_NOTICES.md`。
-- `component.json` 的 `files` 含 `LICENSE`/`NOTICE` ⇒ **装机干跑 45 of 45**（比 41 多的两项就是它俩）。
+- `component.json` 的 `files` 含 `LICENSE`/`NOTICE` ⇒ **装机干跑 47 of 47**（比 41 多的两项就是它俩）。
 - 卸载覆盖（干跑逐条断言）：文件不在、unit 不在、recmgr 清掉（`tools/build/install-dryrun.js:294-304`）。
 - **只能上车确认的一条**：卸载后 `nft list chain ip filter input` 里我们的放行规则**应当不在**
   （它由 `ExecStop=… fw.sh remove` 清理；若还在，说明卸载时 unit 没被 stop）。
@@ -249,11 +249,11 @@ wsl -d Ubuntu-22.04 -- bash -lc 'sh tools/car/preflight-wireless.sh <身份> <�
 | C++ | **25106 checks / 686 用例 / 316 向量 / 0 失败 / 0 诊断** |
 | 应用 / 二维码 / 配对 / 身份 | 457 checks·0 失败 / 14 of 14 / 7 of 7 / OK |
 | RHMI | **219 checks pass**（1 state、6 ids、37 locales） |
-| 装机干跑 / 链接干跑 | OK（45 of 45）/ OK（13 of 13） |
+| 装机干跑 / 链接干跑 | OK（47 of 47）/ OK（13 of 13） |
 | 无线预检 | **33 of 33 OK**（离车侧；车机上 **34 of 34**：机器上有 `connmanctl` 时会多一项"tether 当前状态"）。含四份一致性自检（第 7 节）、"起网失败⇒转有线不空转"（第 8 节）、`--selftest`（第 9 节）、自动重连连接码稳定（第 10 节）、有线筛选只在显式 `--local-ip` 时开（第 11 节）、`fw.sh` 坏端口立刻失败 + 失败会认输（第 12 节）、快照落盘完整 + 对照判据（第 13 节）、**探针含蓝牙线索/装机版本两段 + 试验脚本默认空跑且真跑有 trap 收网**（第 14 节）；各自只占预检里**一行**（括号里的数字是它们**内部**项数）|
 | 起网短码一致性 | **5 checks / 0 failures**（native ↔ 应用 ↔ 文档）|
 | 只读探针 | 语法 OK（含 6b CarPlay 占用节）；非 BMW 环境如实报阻塞 |
-| catalog ↔ 产物 | OK（app **126,950 B**、tool **938,205 B**） |
+| catalog ↔ 产物 | OK（app **126,775 B**、tool **938,608 B**） |
 | 上游 | `mgu-store` **0 改动**、`OpenHC` **0 改动** |
 
 > 本节的数字是**当前基线**。其它文档里"本切片实测 N checks"是**当时的**历史记录，**不要据此判断现状**。
