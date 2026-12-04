@@ -32,6 +32,9 @@ const GUARDED = /tmo|command -v timeout|have timeout/;
 // 带选项的 `ps`：本车 ps 是 **BusyBox 1.27.2**，`-e` / `-o` / `-ef` 全部 `invalid option` ✗
 //（2026-12-04 实测：旧探针里的 `ps -eo comm …` **没有任何输出** ⇒ 进程检查是"瞎的"却看不出来）
 const PS_WITH_OPTS = /\bps\s+-[A-Za-z]/;
+// 消息函数里的**反引号**：shell 会把它当**命令替换**执行掉 ⇒ 句子被静默掏空 ✗
+//（2026-12-04 真踩到：`say "…是 \`build: unit\`…"` 打出 `build:: not found`，句子变成"应用包是 ，由…" ✗）
+const BACKTICK_IN_MESSAGE = /^(?:say|note|warn|ok|bad|echo)\s+[\s\S]*`/;
 
 const failures = [];
 let checks = 0;
@@ -63,6 +66,9 @@ for (const entry of SCRIPTS) {
       }
       if (PS_WITH_OPTS.test(line)) {
         check(false, `${entry.rel}:${i + 1} 带选项的 ps（busybox ps 只认裸 ps，-e/-o/-ef 实测 invalid option ⇒ 会静默无输出）：${line.trim().slice(0, 70)}`);
+      }
+      if (BACKTICK_IN_MESSAGE.test(line.trim())) {
+        check(false, `${entry.rel}:${i + 1} 消息串里有反引号（shell 会当命令替换执行掉 ⇒ 句子被掏空）：${line.trim().slice(0, 70)}`);
       }
     });
   }

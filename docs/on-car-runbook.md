@@ -163,9 +163,13 @@ sh tools/car/probe-readonly.sh            # 打屏；要看落盘就传个路径
 2. **Store → Sources → Add source**：填 `<owner>/<repo>`（或 `https://github.com/<owner>/<repo>`），
    出现选单后**选 `Releases`** ⇒ 它会去取 **tag 名为 `catalog` 的 Release** 里的 `catalog.json` 与产物。
    ⚠️ **不要选"分支"** —— 分支通道按 `mgu-repo.json` 的 `service` 找 `native/hicar7-recv/hicar7-recv`，我们没有那个路径 ✗。
-3. **装之前确认两个前提**（缺了 Store 会直接拒绝）：`mgu-deploy ≥ 0.7.0`（`sh /var/opt/mgu-deploy/mgu-deploy.sh --version`
-   或看 `/var/opt/mgu-deploy/current` 软链；**实车 0.8.36 ✓**）、以及一个提供 **`renderer`** 能力的工具（`mgu-render`，
-   实车 ✓）。应用声明了 `mguNeeds:["renderer"]`。
+3. **装之前确认三个前提**（缺了 Store 会直接拒绝或应用装不上）：
+   - `mgu-deploy ≥ 0.7.0`（看 `/var/opt/mgu-deploy/current` 软链；**实车 0.8.36 ✓**）；
+   - 一个提供 **`renderer`** 能力的工具（`mgu-render`，实车 ✓）—— 应用声明了 `mguNeeds:["renderer"]`；
+   - 一个提供 **`oap-sdk`** 的 **donor**（**应用包是 `build: unit`，由车机 updater 用车上 donor 的 oap-sdk 在车机上构建**）——
+     Store 应用自身就带（11-07 装 Store 时用的是 `ts_diagnostic_service@4.20.2`）；`probe-readonly.sh` 的
+     **「装机前提 · OAP 生态」** 段会列出候选 ✓。⚠️ 顺带更正一个我犯过的错：OAP 应用在 **`/var/opt/public/oap/`**
+     （Store 就在 `/var/opt/public/oap/oap_<uid>/`），**不在** `/var/opt` 顶层 ✗——别只看顶层就说"Store 不在"。
 4. 装 **tool 组件**（`hicar7-recv`）→ 它会随包跑 `fw.sh` 插入 41000 放行规则并起 systemd 单元；再装**应用**（`hicar7_app`）。
 5. 装完**长按屏幕左上角 2 秒**可看服务日志（内存里最近 256 行，带时间戳）——排障第一站 ✓。
 

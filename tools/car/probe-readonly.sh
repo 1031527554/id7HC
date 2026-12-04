@@ -279,6 +279,22 @@ say "  提示：无线模式需要**车机真实蓝牙地址**（二维码/车�
 
 say "-- 装机体系版本（我们的 requires: mgu-deploy 0.7.0）--"
 
+# ── 装机前提 · OAP 生态：**我们的应用**在车机上要用 donor 的 oap-sdk 构建 ⇒ 先看有没有 donor。
+#    2026-12-04 更正 ✗→✓：OAP 应用在 **`/var/opt/public/oap/`** 下面，**不在** `/var/opt` 顶层
+#    （Store 自己就在 `/var/opt/public/oap/oap_<uid>/`）—— 上一轮只看了顶层与 `hdshare/oap/hu`，
+#    于是**误报"Store 不在车机上"** ✗。这里把真正的落位与 donor 线索列出来 ✓。
+section "装机前提 · OAP 生态（Store 应用与 donor SDK）"
+ro 'ls -1 /var/opt/public/oap 2>/dev/null | head -12'
+ro 'for f in /var/opt/public/oap/*/source/package.json; do [ -f "$f" ] && printf "%s  " "$f" && grep -o "\"name\": \"[^\"]*\"" "$f" | head -1; done 2>/dev/null | head -12'
+ro 'ls -1d /var/opt/*/current 2>/dev/null | head -20'
+oap_apps=$(ls -1 /var/opt/public/oap 2>/dev/null | wc -l | tr -d ' ')
+if [ "${oap_apps:-0}" -gt 0 ]; then
+  ok "OAP 应用区有 ${oap_apps} 个条目（Store 属于这里；应用安装也会用到这里的 donor）"
+else
+  warn "OAP 应用区为空（/var/opt/public/oap）：**应用**装之前需要一个提供 oap-sdk 的 donor（Store 自带；也可先装一个带 SDK 的组件）"
+fi
+say "    说明：应用包是 **build: unit**，由车机 updater **用车上 donor 的 oap-sdk 在车机上构建**（11-07 装 Store 时用的是 ts_diagnostic_service@4.20.2）；上面只列出候选，具体由 updater 自己选 ✓"
+
 found_deploy=0
 for f in /var/opt/mgu-deploy/package.json /usr/lib/node_modules/mgu-deploy/package.json \
          /usr/local/lib/node_modules/mgu-deploy/package.json; do

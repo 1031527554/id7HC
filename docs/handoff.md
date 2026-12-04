@@ -51,7 +51,7 @@
   ```
   **主机密钥在这台车机上会变**（11-07 那轮自己就记了 3 个值，2026-12-04 是第 4 个）⇒ 一直用**临时 known_hosts**、**别写进永久信任** ✓；私钥指纹应与台账基线 `boqf5v7X…` 一致 ✓。探针输出请落到**仓库外**（如 `C:\Users\<本机用户目录>\.config\hicar7\`）✓。
 - **"车上零改动"的撤离核对**（2026-12-04 断开前只读）：无 `/var/opt/hicar7-recv` ✓、无 `/run/hicar7-recv` ✓、无 hicar7 systemd 单元 ✓、`41000` 规则 **0** 条 ✓、车机 `/tmp` 里**没有**我们的文件 ✓（`/tmp/smartx_threads.txt` **不是我们写的** —— 全仓 grep 无此路径 ✓）；本机**永久 `known_hosts` 未被改**（时间戳仍是 11-07 ✓）。
-- **待决（要车主定）**：车机上**没找到 Store**（`/var/opt` 无 `robertn_store`、OAP 区 `/var/opt/hdshare/oap/hu` 为空、`mgu-deploy/recmgr-names.json` 无记录）⇒ 安装路径二选一：**(a)** 官方 `first-install` 把 Store 装回来，再用 Store 装我们的组件；**(b)** 直接用车上现成的 **`mgu-deploy 0.8.36`**（受支持部署工具，安装前有快照）✓。
+- **装机前提（2026-12-04 复核更正）**：**Store 在车机上** ✓ —— 11-07 那轮装好的实例在 **`/var/opt/public/oap/oap_12235/`**（`source/package.json`: `name=robertn_store`、`version=0.9.28`、owner/group `12201:12235`），Store 那次是**在车机上用它自带的 SDK 从源码构建**的（oap-sdk 取自 `ts_diagnostic_service@4.20.2`）。⚠️ 我上一轮说"没找到 Store"✗ 是因为只看了 `/var/opt` **顶层**与 `hdshare/oap/hu` —— 应用其实在 **`/var/opt/public/oap/`** 下面（该目录 11-07 记录与车机实测都有 ✓）。⇒ 安装路径就按 `publishing.md` 的 **Store 加源**走 ✓；`mgu-deploy 0.8.36` 仍在车上（也可作为官方部署工具的后备）。**应用**装之前还要确认车上有能提供 `oap-sdk` 的 **donor**（Store 自身就带；`probe-readonly.sh` 的 **「装机前提 · OAP 生态」** 段会列出来，具体由车机 updater 选）✓。
 - **下一步写操作（未授权，恢复后逐条批）**：① 身份文件 → `/var/opt/hicar7-recv/openhc-identity.json`（`0600`，内容取自仓库外的 `openhc-identity.json`）② 装 tool 组件（建 systemd 单元 + `fw.sh` 插入 41000 放行 + 起服务）。
 
 **新对话接手提示词（整段复制过去即可）**
