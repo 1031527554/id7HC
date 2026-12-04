@@ -181,20 +181,31 @@ git -C src/<dir> status --porcelain     # 必须是空输出：上游零改动 �
 | tool 包 | `hicar7-recv@0.1.0.tgz` | 938205 字节 | `00260c33…` |
 | 应用包 | `hicar7_app@0.1.0.tgz` | 126950 字节 | `f69ff71c…` |
 
-### 5.5 **待填**：`<owner>` / `<repo>`，以及改完必跑的命令
+### 5.5 本仓库的实际取值（2026-12-04 起）
 
-发布前请把上面的 **`<owner>` / `<repo>` / `<tag>`** 换成真实值。
+本仓库已经按 **形态 2** 落地，真实值是：
 
-- **形态 1**：什么都不用改 —— `catalog.json` 保持**裸文件名**即可 ✓
-- **形态 2**：把两个 `artifact.url` 改成绝对地址。工具：
-  `node tools/pack/set-release-urls.js --owner X --repo Y --apply`
-  （**该脚本由维护者维护**，见下一段）
+| 项 | 值 |
+|---|---|
+| GitHub 仓库（源字符串） | **`1031527554/id7HC`**（也可填 `https://github.com/1031527554/id7HC`）|
+| Release tag | **`catalog`** |
+| 两个 `artifact.url` | `https://github.com/1031527554/id7HC/releases/download/catalog/<name>` |
 
-**无论走哪种形态，改完必须跑这两条**（退出码即结论）：
+⇒ 车机里 **Store → Add source 填 `1031527554/id7HC` → 选 `Releases`** 即可 ✓。
+
+要换 owner/repo/tag（例如 fork 到别处）就重跑：
+
+```sh
+node tools/pack/set-release-urls.js --owner <owner> --repo <repo> --tag <tag> --apply
+node tools/pack/sync-catalog.js && node tools/pack/check-repo-layout.js
+```
+（形态 1 则跑 `set-release-urls.js --bare --apply` 切回裸文件名；**该脚本由维护者维护** ✓）
+
+**改完必须跑这两条**（退出码即结论）：
 
 ```sh
 node tools/pack/validate-catalog.js      # catalog ↔ 产物：size 与 sha256 必须一致
-node tools/pack/check-repo-layout.js     # 发布布局：schema、条目字段、url 就地、产物在 dist/
+node tools/pack/check-repo-layout.js     # 发布布局：schema、条目字段、url 形态、产物在 dist/
 ```
 
 > **注意**：发布成"源"时，请把 `dist/` 里的产物与 `catalog.json` 放进**同一个目录** ——

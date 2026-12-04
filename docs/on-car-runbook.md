@@ -160,7 +160,7 @@ sh tools/car/probe-readonly.sh            # 打屏；要看落盘就传个路径
 
 1. **先准备身份文件**（仓库外取来）：把 `openhc-identity.json` 放到车机 `/var/opt/hicar7-recv/openhc-identity.json`，
    `root:root 0600`（**改状态** ⇒ 单独授权；漏了这一步服务起不来，见下面的"假通过"）。
-2. **Store → Sources → Add source**：填 `<owner>/<repo>`（或 `https://github.com/<owner>/<repo>`），
+2. **Store → Sources → Add source**：填 **`1031527554/id7HC`**（或 `https://github.com/1031527554/id7HC`），
    出现选单后**选 `Releases`** ⇒ 它会去取 **tag 名为 `catalog` 的 Release** 里的 `catalog.json` 与产物。
    ⚠️ **不要选"分支"** —— 分支通道按 `mgu-repo.json` 的 `service` 找 `native/hicar7-recv/hicar7-recv`，我们没有那个路径 ✗。
 3. **装之前确认三个前提**（缺了 Store 会直接拒绝或应用装不上）：
