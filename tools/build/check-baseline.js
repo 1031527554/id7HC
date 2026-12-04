@@ -29,7 +29,8 @@ const actualPath = argOf('--actual', '');
 
 if (!actualPath) {
   console.log('基线（tools/build/baseline.json）：C++ ' + baseline.cpp_checks + ' checks / ' +
-    baseline.cpp_cases + ' 用例；应用 ' + baseline.app_checks + ' checks；向量 ' + baseline.vectors);
+    baseline.cpp_cases + ' 用例；应用 ' + baseline.app_checks + ' checks；装机干跑 ' +
+    baseline.install_dryrun_checks + '；链接干跑 ' + baseline.app_link_checks + '；向量 ' + baseline.vectors);
   console.log('check-baseline: 0 checks, 0 failures（只打印，未核对）');
   process.exit(0);
 }
@@ -46,6 +47,8 @@ const rows = [
   ['cpp_checks', 'C++ checks'],
   ['cpp_cases', 'C++ 用例'],
   ['app_checks', '应用 checks'],
+  ['install_dryrun_checks', '装机干跑 checks'],
+  ['app_link_checks', '链接干跑 checks'],
 ];
 for (const [key, label] of rows) {
   checks += 1;

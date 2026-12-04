@@ -42,7 +42,7 @@
 | 里程碑 | 状态 | 证据 |
 |---|---|---|
 | M0 车机实机探测 | ✅ | `docs/m0-findings.md`（含改动审计：仅两条运行时 nft 规则 + 随包的持久化单元；探测前后 `/tmp` 288→288、`/dev/shm` 382→382） |
-| 放行持久化（端口放行随组件安装） | ✅ | `native/hicar7-recv/src/service/fw.sh` + `systemd/hicar7-recv-fw.service`；装机干跑 **41/41** |
+| 放行持久化（端口放行随组件安装） | ✅ | `native/hicar7-recv/src/service/fw.sh` + `systemd/hicar7-recv-fw.service`；装机干跑 **45 of 45** |
 | M3 硬件解码（VA-API / iHD） | ✅ | `src/media/vaapi_decoder.*`；解码器**明确拒绝不支持的特性**并给原因；降级路径已实测 |
 | M6 音频（ALSA 直连 + 每路增益/焦点） | ✅ | `src/media/alsa_audio_sink.*`、`src/dmsdp/audio/*`；module-4 焦点接线；**不做采样级混音**（见限制） |
 | 配对：连接码 + **二维码** | ✅ | `src/nearby/pairing_qr_code.*` + 应用 `qr_display.js`/`renderer.js`；实测 `status.pairingQr` **7/7**、位图 **14/14** |
@@ -63,7 +63,7 @@ wsl -d Ubuntu-22.04 -- bash -lc 'node tools/app/check-pairing-status.js <身份�
 wsl -d Ubuntu-22.04 -- bash -lc 'node tools/app/check-wifi-codes.js'                  # 起网短码三处一致
 # 3) 产物与装机一致性
 node tools/pack/validate-catalog.js                                    # 与产物一致：OK
-wsl -d Ubuntu-22.04 -- bash -lc 'node tools/build/install-dryrun.js'    # 41 of 41
+wsl -d Ubuntu-22.04 -- bash -lc 'node tools/build/install-dryrun.js'    # 45 of 45
 wsl -d Ubuntu-22.04 -- bash -lc 'node tools/build/app-link-dryrun.js'   # 13 of 13
 ```
 
@@ -105,21 +105,20 @@ wsl -d Ubuntu-22.04 -- bash -lc 'node tools/build/app-link-dryrun.js'   # 13 of 
 那句话的意思是**先不投入有线实测**；而一旦 Wi-Fi 被 CarPlay/上行占着，服务会**自动退回有线**（不会硬抢）。
 默认配置就是这件事：没在 `/etc/default/hicar7-recv` 里写蓝牙地址时，服务走有线，Wi-Fi 一点不碰。
 
-**优先级：无线优先，有线暂不做**（2026-11-30 决定）。无线起网前先给热点网卡配好地址
-（`ip addr add 192.168.66.1/24 dev <网卡>`，这一步改车机网络状态、需单独授权）：
+**优先级：无线优先（A 方案：借车机已有的 Wi-Fi 栈），有线暂不做**（2026-11-30 决定）。
+⚠️ **不要再手动 `ip addr add`** ✗ —— 真车实测 **没有 `hostapd`**（方案已改成 A 方案：借 **connman** 的共享热点），
+共享网的**网段与车机地址由 connman 决定**，服务起网后会**读回真实地址**并绑定监听 ✓。
+完整步骤与四条验收判据见 **[`docs/on-car-runbook.md`](docs/on-car-runbook.md) §0/§4**：
 
 ```sh
-# 0) 上车先跑只读核对（不改车机任何文件；退出码即判据，0 = 无阻塞项）
+# 0) 上车先跑只读核对（不改车机任何文件；退出码即判据；装机前 1 项阻塞 = 装机时才建的 41000 规则）
 sh tools/car/probe-readonly.sh
 
-# 1) 一条命令预检；把网卡/SSID/密码/频率/车机IP 换成真值
-sh tools/car/preflight-wireless.sh <身份文件> <车机蓝牙地址> <连接码> wlan0 <SSID> <密码> 2412 192.168.66.1
-
-# 然后按真值启动服务（车机 IP 由 --wifi-local-ip 交给服务）
+# 1) 起服务（A 方案：auto 会自动选 connman；--wifi-take-radio = 你确认"现在用 HiCar，CarPlay 先停"）
 ./hicar7-recv --serve --wireless --port 41000 --identity <身份文件> \
   --bluetooth <车机蓝牙地址> --pin <6位连接码> \
-  --wifi-interface wlan0 --wifi-ssid <SSID> --wifi-passphrase <密码> \
-  --wifi-frequency 2412 --wifi-local-ip 192.168.66.1
+  --wifi-ap-backend auto --wifi-take-radio \
+  --wifi-interface <网卡> --wifi-ssid <SSID> --wifi-passphrase <密码> --wifi-local-ip <计划IP>
 ```
 然后按 **`docs/on-car-runbook.md`** 逐项做（每项都写了判据与"假通过"）：起网与扫码配对、`nft` 计数器、
 真 H.264 解码、真音频与计数；有线与音频两节先跳过，无线通了再回来。

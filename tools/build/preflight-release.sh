@@ -71,20 +71,9 @@ fi
 
 printf -- '-- 3) 应用与一致性自检\n'
 js_check "应用套件" tools/app/run-tests.js
-# 应用套件的**本次实测**计数（js_check 把它写在 $TMP/out.txt 里）
+# 应用套件的**本次实测**计数（js_check 把它写在 $TMP/out.txt 里）—— 基线核对放到 §4（那里两个干跑也跑完了，
+# 就能把 C++/应用/装机/链接四个计数一起交给 check-baseline.js ✓）
 app_checks=$(grep -E '^[0-9]+ checks, 0 failures' "$TMP/out.txt" | tail -1 | grep -oE '^[0-9]+')
-# 基线核对：docs 里的数字由 check-doc-consistency 的 R4d 与 baseline.json 比；
-# 而 baseline.json 与**本次真跑**比 —— 两边都钉住，"改了用例忘了同步"就不可能静默通过 ✓
-if [ -n "$cpp_checks" ] && [ -n "$cpp_cases" ] && [ -n "$app_checks" ]; then
-  printf '{"cpp_checks":%s,"cpp_cases":%s,"app_checks":%s}\n' "$cpp_checks" "$cpp_cases" "$app_checks" > "$TMP/actual-baseline.json"
-  if "$NODE_BIN" "$HERE/tools/build/check-baseline.js" --actual "$TMP/actual-baseline.json" > "$TMP/base.txt" 2>&1; then
-    ok "基线数字（baseline.json ↔ 本次实测）：C++ $cpp_checks/$cpp_cases、应用 $app_checks"
-  else
-    bad "基线数字与实测不一致：$(grep '^FAIL' "$TMP/base.txt" | head -1)"
-  fi
-else
-  bad "总闸没能从输出里解析出实测计数（cpp=$cpp_checks/$cpp_cases app=$app_checks）—— 解析规则要跟着输出格式改 ✗"
-fi
 js_check "常驻/会话（--relisten）回归" tools/app/regression-relisten.js
 # 应用"查看日志"浮层的端到端判据：真起服务、真走 unix socket，验证 {"op":"logs"} 的回包形状与边界
 js_check "日志 op（应用取最近日志）" tools/app/check-logs-op.js
@@ -143,6 +132,21 @@ if "$NODE_BIN" "$HERE/tools/build/app-link-dryrun.js" > "$TMP/l.txt" 2>&1; then
   ok "链接干跑：$(tail -1 "$TMP/l.txt")"
 else
   bad "链接干跑未通过：$(tail -1 "$TMP/l.txt")"
+fi
+# 基线核对（放在这里，因为四个计数现在都拿到了）：docs 里的数字由 doc-consistency 的 R4d 与 baseline.json 比；
+# 而 baseline.json 与**本次真跑**比 ⇒ "改了用例/产物忘了同步"三层都过不去 ✓
+install_checks=$(grep -oE '^[0-9]+ of [0-9]+ checks ok' "$TMP/i.txt" | head -1 | grep -oE '^[0-9]+')
+link_checks=$(grep -oE '^[0-9]+ of [0-9]+ checks ok' "$TMP/l.txt" | head -1 | grep -oE '^[0-9]+')
+if [ -n "$cpp_checks" ] && [ -n "$cpp_cases" ] && [ -n "$app_checks" ] && [ -n "$install_checks" ] && [ -n "$link_checks" ]; then
+  printf '{"cpp_checks":%s,"cpp_cases":%s,"app_checks":%s,"install_dryrun_checks":%s,"app_link_checks":%s}\n' \
+    "$cpp_checks" "$cpp_cases" "$app_checks" "$install_checks" "$link_checks" > "$TMP/actual-baseline.json"
+  if "$NODE_BIN" "$HERE/tools/build/check-baseline.js" --actual "$TMP/actual-baseline.json" > "$TMP/base.txt" 2>&1; then
+    ok "基线数字（baseline.json ↔ 本次实测）：C++ $cpp_checks/$cpp_cases、应用 $app_checks、装机 $install_checks、链接 $link_checks"
+  else
+    bad "基线数字与实测不一致：$(grep '^FAIL' "$TMP/base.txt" | head -1)"
+  fi
+else
+  bad "总闸没能解析出全部实测计数（cpp=$cpp_checks/$cpp_cases app=$app_checks 装机=$install_checks 链接=$link_checks）—— 解析规则要跟着输出格式改 ✗"
 fi
 if "$NODE_BIN" "$HERE/tools/pack/validate-catalog.js" > "$TMP/c.txt" 2>&1; then
   ok "catalog ↔ 产物：$(tail -1 "$TMP/c.txt")"

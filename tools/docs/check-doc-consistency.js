@@ -234,6 +234,20 @@ function analyze(root) {
         if (appCount !== null && appCount !== baseline.app_checks) {
           fail('R4d', at, `应用套件计数与实测不一致：文档写 ${appCount}，基线是 ${baseline.app_checks}`);
         }
+        // 干跑计数：`45 of 45` / `45/45`（一行里可能同时出现装机与链接两个 ⇒ 先收齐所有 N/M 对，
+        // 再要求"该行提到的那个干跑的计数**在集合里**" ✓ —— 避免"两个计数谁属于谁"的歧义误报 ✗）
+        const pairs = [];
+        const pairRe = /\b(\d{2,4})\s*(?:of|\/)\s*(\d{2,4})(?:\s*checks\s*ok)?/g;
+        let pm;
+        while ((pm = pairRe.exec(line)) !== null) pairs.push(`${pm[1]}/${pm[2]}`);
+        if (/装机干跑|install-dryrun/.test(line) &&
+            pairs.length > 0 && !pairs.includes(`${baseline.install_dryrun_checks}/${baseline.install_dryrun_checks}`)) {
+          fail('R4d', at, `装机干跑计数与实测不一致：文档写 ${pairs.join('、')}，基线是 ${baseline.install_dryrun_checks}/${baseline.install_dryrun_checks}`);
+        }
+        if (/链接干跑|app-link-dryrun/.test(line) &&
+            pairs.length > 0 && !pairs.includes(`${baseline.app_link_checks}/${baseline.app_link_checks}`)) {
+          fail('R4d', at, `链接干跑计数与实测不一致：文档写 ${pairs.join('、')}，基线是 ${baseline.app_link_checks}/${baseline.app_link_checks}`);
+        }
       });
     }
   }
@@ -299,10 +313,11 @@ function buildFixture(opts) {
 
   fs.writeFileSync(path.join(base, 'README.md'), readme);
   fs.writeFileSync(path.join(docs, 'handoff.md'), handoff);
-  // 基线文件：R4d 用它核对文档里的 C++/应用计数（样例里「10000/500 + 200」与上面的文案一致 ✓）
+  // 基线文件：R4d 用它核对文档里的 C++/应用/两个干跑的计数（样例里的数字与上面的文案一致 ✓）
   fs.mkdirSync(path.join(base, 'tools', 'build'), { recursive: true });
   fs.writeFileSync(path.join(base, 'tools', 'build', 'baseline.json'), JSON.stringify({
     cpp_checks: opts.baselineCppChecks, cpp_cases: opts.baselineCppCases, app_checks: opts.baselineApp,
+    install_dryrun_checks: opts.baselineInstall, app_link_checks: opts.baselineLink,
   }, null, 2) + '\n');
   // 这行是**假的阳性诱饵**：`N of N checks ok` 是干跑结论句，绝不能被当成"应用套件计数" ✗
   // （2026-12-04 实测：第一版 R4b 就是这么误报的 —— 现在由"全绿样例"守住）
@@ -320,7 +335,7 @@ function runSelfTest() {
     readmeCppChecks: 10000, readmeCppCases: 500, handoffCppChecks: 10000, handoffCppCases: 500,
     readmeApp: 200, handoffApp: 200,
     claimApp: 1000, claimTool: 2000, distApp: 1000, distTool: 2000,
-    baselineCppChecks: 10000, baselineCppCases: 500, baselineApp: 200,
+    baselineCppChecks: 10000, baselineCppCases: 500, baselineApp: 200, baselineInstall: 45, baselineLink: 13,
     extraLine: '',
   };
   const expect = (name, override, rule, want) => {

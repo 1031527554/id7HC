@@ -71,7 +71,7 @@
 | 里程碑 | 关键证据 |
 |---|---|
 | **M0 实机探测** | `docs/m0-findings.md`（含车机改动审计：仅两条运行时 nft 规则 + 随包的持久化单元）；探测前后 `/tmp` 288→288、`/dev/shm` 382→382 |
-| **放行持久化** | `fw.sh` + `hicar7-recv-fw.service`（幂等插入 + 每 15 s 复查 + 停止清理）；装机干跑 **41/41** |
+| **放行持久化** | `fw.sh` + `hicar7-recv-fw.service`（幂等插入 + 每 15 s 复查 + 停止清理）；装机干跑 **45 of 45** |
 | **M3 硬解** | `media/h264_nal`（Annex-B/SPS）+ `media/va_api`（dlopen 可注入）+ `media/vaapi_decoder` + `--serve --decode`；降级路径已实测 |
 | **M6 音频** | `media/alsa_api` + `media/alsa_audio_sink`（每路增益/静音/焦点）+ `dmsdp/audio/audio_session`（状态机/消息层/参数）+ module 4 焦点接线 + `--serve --audio`；摘要字段已实测 |
 | **二维码配对** | `nearby/pairing_qr_code`（载荷）+ `serve` 的 `status.pairingQr/pairingQrReason`（实测 7/7）+ 应用 `qr_display`/`renderer`/`app.js`（应用套件 457 checks）|
@@ -149,7 +149,7 @@ wsl -d Ubuntu-22.04 -- bash -lc 'sh tools/build/isolated.sh'
 wsl -d Ubuntu-22.04 -- bash -lc 'node tools/app/run-tests.js; node tools/app/check-qr-display.js; node tools/app/check-pairing-status.js <身份文件>'
 # 产物与装机
 node tools/pack/validate-catalog.js        # OK
-wsl -d Ubuntu-22.04 -- bash -lc 'node tools/build/install-dryrun.js'   # 41/41
+wsl -d Ubuntu-22.04 -- bash -lc 'node tools/build/install-dryrun.js'   # 45 of 45
 wsl -d Ubuntu-22.04 -- bash -lc 'node tools/build/app-link-dryrun.js'  # 13/13
 ```
 | 项 | 值 |

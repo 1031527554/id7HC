@@ -1,7 +1,9 @@
 {
-  "note": "当前基线的**单一真值**：C++ 与应用的实测计数。改了代码/用例就复跑总闸；总闸会用实测值核对本文件（不一致就红），而文档里的数字由 tools/docs/check-doc-consistency.js 的 R4d 与本文件核对。这样'改了代码忘了改文档'不可能静默通过。",
+  "note": "当前基线的**单一真值**：C++、应用与两个干跑的实测计数。改了代码/用例就复跑总闸；总闸会用实测值核对本文件（不一致就红，并打印要改成的确切数字），而文档里的数字由 tools/docs/check-doc-consistency.js 的 R4d 与本文件核对。这样'改了代码/用例忘了改文档'不可能静默通过。",
   "cpp_checks": 25106,
   "cpp_cases": 686,
   "app_checks": 457,
+  "install_dryrun_checks": 45,
+  "app_link_checks": 13,
   "vectors": 316
 }
