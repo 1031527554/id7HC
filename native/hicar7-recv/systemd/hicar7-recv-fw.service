@@ -1,0 +1,21 @@
+[Unit]
+Description=HiCar receiver: firewall allow for the phone-facing control port
+# 文件系统就绪后再动防火墙；排在应用控制器之前，让应用起来时端口已经放行
+After=local-fs.target
+Before=oapcontroller.service
+
+[Service]
+Type=simple
+User=root
+# 幂等插入 + 每 15 秒复查（firewalldZ 重载会把规则刷掉）
+ExecStart=/var/opt/hicar7-recv/current/fw.sh run 41000
+# 停止/卸载时把自己插入的那条规则删掉，不留残余
+ExecStop=/var/opt/hicar7-recv/current/fw.sh remove 41000
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+# 与 hicar7-recv.service 一起挂在应用控制器上（iDrive 7 的约定）
+WantedBy=oapcontroller.service

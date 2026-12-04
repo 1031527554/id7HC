@@ -1,0 +1,28 @@
+{
+  "id": "hicar7-recv",
+  "kind": "tool",
+  "version": "0.1.0",
+  "title": "HiCar receiver",
+  "description": "Receives HiCar from a Huawei phone: protocol, media and input for iDrive 7 head units",
+  "mguHmi": ["ID7"],
+  "optional": true,
+  "requires": { "mgu-deploy": "0.7.0" },
+  "files": [
+    { "path": "hicar7-recv", "from": "build/hicar7-recv", "mode": "0755" },
+    { "path": "check.sh", "from": "check.sh", "mode": "0755" },
+    { "path": "fw.sh", "from": "fw.sh", "mode": "0755" },
+    { "path": "LICENSE", "from": "LICENSE", "mode": "0644" },
+    { "path": "NOTICE", "from": "NOTICE", "mode": "0644" },
+    { "path": "hicar7-recv.default.example", "from": "systemd/hicar7-recv.default.example", "mode": "0644" }
+  ],
+  "check": ["check.sh"],
+  "units": [
+    { "name": "hicar7-recv.service", "from": "systemd/hicar7-recv.service" },
+    { "name": "hicar7-recv-fw.service", "from": "systemd/hicar7-recv-fw.service" }
+  ],
+  "enable": [
+    { "unit": "hicar7-recv.service", "target": "oapcontroller.service" },
+    { "unit": "hicar7-recv-fw.service", "target": "oapcontroller.service" }
+  ],
+  "recmgr": ["hicar7-recv"]
+}

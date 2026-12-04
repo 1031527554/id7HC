@@ -1,0 +1,59 @@
+hicar7_app — HiCar 车机端应用（BMW iDrive 7 / MGU）
+
+Copyright (C) 2026 the hicar7 project contributors
+
+License: GPL-3.0-only（完整文本见本包内的 LICENSE）。
+
+本应用派生自 OpenHC (https://github.com/GGBondLab/OpenHC)，
+Copyright (C) the OpenHC contributors，GPL-3.0-only。
+从它移植的文件带 SPDX 头并写明对应的上游文件。
+
+本应用 vendor 了 Nayuki 的二维码实现：
+  src/qrcodegen.js — Copyright (c) Project Nayuki. (MIT License)
+  版权与许可声明保留在该文件内（文件头 1–16 行即完整 MIT 条款）。
+
+本应用 vendor 并**修改**了 IterioDev 的渲染器客户端：
+  lib/mgu_render_client.js — 24,085 B
+  sha256 07965fb5b28db89713e6b236ffa340eb8c94a8494e4045fcb7b4e4081d0f3968
+  来源：`idrive7-apps`（https://github.com/cauliflowermossgrape/idrive7-apps）的
+        kit/runtime/renderd.js（MIT，Copyright (c) 2026 cauliflowermossgrape；
+        该文件自己的注释把作者记作 "IterioDev"），
+        经 mgu-store 的 native/mgu-render/js/mgu_render_client.js 继续开发（mgu-store
+        在自己的 THIRD_PARTY_NOTICES.md 里仍把该文件列为 MIT），
+        再由本项目**修改**（去掉批量写路径与几个快速分支；不改协议）。
+  许可：MIT。完整 MIT 文本见本文件末尾。
+  ⇒ 本文件**不是**"上游原样 vendored"；改动清单与逐条复核命令见仓库根的
+    THIRD_PARTY_NOTICES.md。
+  GPL-3.0-or-later 与我们的 GPL-3.0-only 兼容（可按 GPL-3.0 使用）。
+
+本应用界面文字用的是**自带点阵**；其中的中文点阵（src/cjk_font.js，34 个字，16×16）
+由 tools/app/gen-cjk-glyphs.py 从**文泉驿正黑 WenQuanYi Zen Hei**（GPL-2.0 或更新，**附字体例外**）
+生成 —— 字体例外允许把字形嵌入程序（只提交生成的点阵表，不提交字体文件）。
+
+本包内只有 LICENSE 与 NOTICE 两份许可相关文件；上面用到的第三方完整文本已分别
+落在对应源文件内（qrcodegen）或本文件末尾（渲染器客户端）。
+
+Ein Teil dieser Software ist urheberrechtlich geschuetzt; siehe LICENSE.
+
+--------------------------------------------------------------------------
+MIT License — 适用于 lib/mgu_render_client.js
+
+Copyright (c) 2026 cauliflowermossgrape
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

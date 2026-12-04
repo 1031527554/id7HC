@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "components": [
+    {
+      "id": "hicar7-recv",
+      "kind": "tool",
+      "path": "native/hicar7-recv",
+      "version": "0.1.0",
+      "title": "HiCar receiver",
+      "description": "Receives HiCar from a Huawei phone: protocol, media and input for iDrive 7 head units",
+      "mguHmi": ["ID7"],
+      "optional": true,
+      "requires": { "mgu-deploy": "0.7.0" },
+      "service": {
+        "exec": "hicar7-recv",
+        "user": "root",
+        "runtimeDirectory": "hicar7-recv",
+        "after": ["winston.service", "local-fs.target"],
+        "wantedBy": "oapcontroller.service"
+      }
+    },
+    {
+      "id": "hicar7_app",
+      "kind": "app",
+      "path": "apps/hicar7_app",
+      "build": "unit",
+      "mguHmi": ["ID7"],
+      "requires": { "hicar7-recv": "0.1.0" },
+      "mguNeeds": ["renderer"]
+    }
+  ]
+}

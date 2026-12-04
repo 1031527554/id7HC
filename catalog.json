@@ -1,0 +1,53 @@
+{
+  "schema": 2,
+  "commit": "local",
+  "components": [
+    {
+      "id": "hicar7-recv",
+      "kind": "tool",
+      "title": "HiCar receiver",
+      "description": "Receives HiCar from a Huawei phone: protocol, media and input for iDrive 7 head units",
+      "version": "0.1.0",
+      "artifact": {
+        "name": "hicar7-recv@0.1.0.tgz",
+        "size": 938205,
+        "sha256": "00260c3341dd189e52349ad1bf312029b8fe49cd967f4e327c7013464e1fd2ca",
+        "url": "hicar7-recv@0.1.0.tgz"
+      },
+      "requires": {
+        "mgu-deploy": "0.7.0"
+      },
+      "uninstallable": true,
+      "mguHmi": [
+        "ID7"
+      ],
+      "optional": true,
+      "author": "hicar7 project"
+    },
+    {
+      "id": "hicar7_app",
+      "kind": "app",
+      "title": "HiCar on iDrive 7",
+      "description": "Connect a Huawei phone, show its screen, take input",
+      "version": "0.1.0",
+      "artifact": {
+        "name": "hicar7_app@0.1.0.tgz",
+        "size": 126723,
+        "sha256": "d119a9b1b4e2448209db0f5e6993e51267b0e2656d41800df55e5bb3954b4dc0",
+        "url": "hicar7_app@0.1.0.tgz"
+      },
+      "build": "unit",
+      "requires": {
+        "hicar7-recv": "0.1.0"
+      },
+      "mguNeeds": [
+        "renderer"
+      ],
+      "uninstallable": true,
+      "mguHmi": [
+        "ID7"
+      ],
+      "author": "hicar7 project"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+# 统一行尾：**仓库内一律 LF**。
+#
+# 为什么必须钉住：车机侧脚本是经 `ssh "sh -s"` 喂进去执行的，CRLF 会让 busybox 的 `sh`
+# 把 `\r` 当成命令的一部分（本项目真踩过：`/usr/bin/env: node\r` ✗）。
+# 公开仓库在别人的机器上 clone 时，若被 core.autocrlf 转成 CRLF，同一个脚本就会在车机上失败 ✗
+# ⇒ 用 eol=lf 固定住检出结果（与 Windows 上的 core.autocrlf 设置无关）。
+#
+# 用法：本项目所有文本文件都应保持 LF；二进制文件不做行尾转换。
+* text=auto eol=lf
+
+# ── 二进制 / 归档：不做行尾转换，也不做 diff ──────────────────────────────────
+*.png  binary
+*.jpg  binary
+*.ico  binary
+*.ttc  binary
+*.tgz  binary
+*.gz   binary
+*.zip  binary
+*.exe  binary
+*.bin  binary

@@ -1,0 +1,66 @@
+[Unit]
+Description=HiCar receiver (protocol, media, input) for BMW iDrive 7
+# 次序参照同一套装机体系里的 iDrive 7 工具（idrive7-renderd.service）：
+#   After=winston.service —— 显示栈起来之后再起我们（帧文件是给渲染器读的，别抢在它前面）
+# 我们**不**需要 Wayland（不画图、只写帧文件），所以不抄它的 `until [ -S /run/wayland/wayland-0 ]` 等待；
+# 也**不要**写 `Before=oap-mainapp.service`——上游从不提这个 unit 名（`oap-mainapp` 是路径，不是服务名），
+# 那是我们自己编的；真正的启动关系由下面的 WantedBy=oapcontroller.service 表达。
+After=winston.service local-fs.target
+
+[Service]
+Type=simple
+User=root
+# 无线（Wi-Fi）模式需要**车机真实公共蓝牙地址**（二维码与车机 ID 都用它）。它以静态配置提供：
+#   /etc/default/hicar7-recv 里写  HICAR7_BLUETOOTH=AA:BB:CC:DD:EE:FF
+# 文件不存在也不影响启动（下面 Environment 给了空默认值）；值空或格式不对时服务会**明确说明并退回有线**，
+# 不会因为一个坏值起不来。
+EnvironmentFile=-/etc/default/hicar7-recv
+Environment=HICAR7_BLUETOOTH=
+# 无线（Wi-Fi 版 HiCar）的全部参数：**默认留空 ⇒ 有线优先**（服务会明确说明并退回有线，不会起不来）。
+# 要启用无线，就把它们填进 /etc/default/hicar7-recv（可直接抄 systemd/hicar7-recv.default.example）。
+Environment=HICAR7_WIFI_BACKEND=
+Environment=HICAR7_WIFI_IFACE=
+Environment=HICAR7_WIFI_SSID=
+Environment=HICAR7_WIFI_PSK=
+Environment=HICAR7_WIFI_LOCAL_IP=
+# 只有确实要让无线"接管无线电"（期间 CarPlay 暂停）时才填 `--wifi-take-radio`
+Environment=HICAR7_WIFI_TAKE_RADIO=
+# current/ 是 mgu-deploy 维护的稳定链接，指向当前安装的版本
+# 麦克风（车机 → 手机上行）**默认不开** ✓：下面 ExecStart 里**没有** `--mic`。
+# 要开：在 /etc/default/hicar7-recv 之外，把 `--mic --mic-device plughw:0,2` 追加到本行 ExecStart
+# （`--mic-device` 可省，默认就是 plughw:0,2）。**只在采集真的能用时才会对外声明麦克风** ✓ ——
+# 打不开（没有设备 / 被厂商栈占用 / alsa-lib 缺 snd_pcm_readi）就只打印原因、**不声明**，投屏不受影响 ✓。
+# 上车先跑 tools/car/probe-readonly.sh 的 **5b 段** 定下：哪个采集节点是车厢麦克风、alsa-lib 是否导出
+# snd_pcm_readi、是否被厂商栈占着 ✓（三项都确认后再开）。
+ExecStart=/var/opt/hicar7-recv/current/hicar7-recv --serve --relisten --wireless \
+    --bluetooth "${HICAR7_BLUETOOTH}" \
+    --wifi-ap-backend "${HICAR7_WIFI_BACKEND}" \
+    --wifi-interface "${HICAR7_WIFI_IFACE}" \
+    --wifi-ssid "${HICAR7_WIFI_SSID}" \
+    --wifi-passphrase "${HICAR7_WIFI_PSK}" \
+    --wifi-local-ip "${HICAR7_WIFI_LOCAL_IP}" \
+    $HICAR7_WIFI_TAKE_RADIO \
+    --identity /var/opt/hicar7-recv/openhc-identity.json \
+    --trust /var/opt/hicar7-recv/trust.bin \
+    --pin-file /var/opt/hicar7-recv/pin \
+    --wifi-keep-hotspot \
+    --port 41000
+# 控制/事件 socket 的目录（与应用侧约定的 /run/hicar7-recv/{control,events}.sock 一致）
+RuntimeDirectory=hicar7-recv
+RuntimeDirectoryMode=0755
+# 收紧 socket 的现成做法（默认 666，任何本机进程都能连）：
+#   1) 先确认车机上的应用组（另一套 iDrive 7 工具用 tm_oap_app：idrive7-renderd.service 的 socket_group）
+#   2) 在此加 Group=tm_oap_app，并把 ExecStart 的 --socket-mode 改成 660
+#   3) 装到车上前，先用 `ls -l /run/hicar7-recv/` 确认应用仍能连上（组不对会让应用永远连不上）
+# 一次会话结束后 --relisten 会自己回到监听；Restart 只负责崩溃恢复。
+Restart=always
+RestartSec=1
+StartLimitIntervalSec=10
+StartLimitBurst=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+# iDrive 7 上我们这些工具的服务挂在应用控制器上（同体系 idrive7-renderd.service 就是这么写的：
+# "enabled for oapcontroller.service"）；挂 multi-user.target 会让服务与应用启动次序脱钩。
+WantedBy=oapcontroller.service

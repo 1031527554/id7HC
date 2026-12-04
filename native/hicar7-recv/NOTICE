@@ -1,0 +1,13 @@
+hicar7-recv — HiCar receiver for BMW iDrive 7 (MGU) head units
+Copyright (C) 2026 the hicar7 project contributors
+
+License: GPL-3.0-only (see the repository's LICENSE).
+
+This component is derived from OpenHC (https://github.com/GGBondLab/OpenHC),
+Copyright (C) the OpenHC contributors, licensed GPL-3.0-only. Files ported from
+it carry an SPDX header naming the upstream file they came from.
+
+Third-party components keep their own licences; see THIRD_PARTY_NOTICES.md in
+the repository root（本包内亦带一份 NOTICE 与 LICENSE）。
+
+Ein Teil dieser Software ist urheberrechtlich geschuetzt; siehe LICENSE.

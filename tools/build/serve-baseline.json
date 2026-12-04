@@ -1,0 +1,23 @@
+{
+  "events": ["listening", "status", "log", "ended"],
+  "summary": {
+    "schema": 1,
+    "ops": 8,
+    "malformed": 0,
+    "unknown": 0,
+    "input_forwarded": 3,
+    "input_dropped": 1,
+    "frame_ops": 2,
+    "events_sent": 4,
+    "events_dropped": 0,
+    "units": 0,
+    "bytes": 0,
+    "keyframes": 0,
+    "gaps": 0,
+    "frames_written": 0,
+    "frames_notified": 0,
+    "frames_shown": 2,
+    "decoder": "absent",
+    "trust_writes": 0
+  }
+}

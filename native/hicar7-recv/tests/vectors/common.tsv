@@ -1,0 +1,158 @@
+# M1 种子向量（由 tools/vectors/make_common_tsv.py 生成，可重跑）
+# 格式：suite<TAB>case<TAB>input<TAB>expected<TAB>note
+# 来源：OpenHC core/common 的 Kotlin 测试期望值 + 同规则复算
+
+crc16	check0	313233343536373839	bb3d	ASCII "123456789" 的公开校验值
+crc16	check1		0000	空输入
+crc16	synthetic64	030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bc	412e	(i*7+3)&0xFF 共 64 字节（上游期望 0x412E）
+crc16	sweep0	00	0000	规则复算，用于交叉检查
+crc16	sweep37	25303b46	c199	规则复算，用于交叉检查
+crc16	sweep74	4a55606b76818c	c2fb	规则复算，用于交叉检查
+crc16	sweep111	6f7a85909ba6b1bcc7d2	3d50	规则复算，用于交叉检查
+crc16	sweep148	949faab5c0cbd6e1ecf7020d18	fe97	规则复算，用于交叉检查
+crc16	sweep185	b9c4cfdae5f0fb06111c27323d48535e	325f	规则复算，用于交叉检查
+crc16	sweep222	dee9	2e98	规则复算，用于交叉检查
+
+ea_encode	v0	0	80	EaTest.kt vectors
+ea_encode	v1	1	81	EaTest.kt vectors
+ea_encode	v2	2	82	EaTest.kt vectors
+ea_encode	v101	101	e5	EaTest.kt vectors
+ea_encode	v105	105	e9	EaTest.kt vectors
+ea_encode	v127	127	ff	EaTest.kt vectors
+ea_encode	v128	128	0081	EaTest.kt vectors
+ea_encode	v155	155	1b81	EaTest.kt vectors
+ea_encode	v300	300	2c82	EaTest.kt vectors
+ea_encode	v16383	16383	7fff	EaTest.kt vectors
+ea_encode	v16384	16384	000081	EaTest.kt vectors
+ea_encode	v65535	65535	7f7f83	EaTest.kt vectors
+ea_encode	v2097151	2097151	7f7fff	EaTest.kt vectors
+ea_encode	v2097152	2097152	00000081	EaTest.kt vectors
+ea_encode	v268435455	268435455	7f7f7fff	EaTest.kt vectors
+
+ea_decode	d0	80	0	值 0；占用 1 字节
+ea_decode	d1	81	1	值 1；占用 1 字节
+ea_decode	d2	82	2	值 2；占用 1 字节
+ea_decode	d3	e5	101	值 101；占用 1 字节
+ea_decode	d4	e9	105	值 105；占用 1 字节
+ea_decode	d5	ff	127	值 127；占用 1 字节
+ea_decode	d6	0081	128	值 128；占用 2 字节
+ea_decode	d7	1b81	155	值 155；占用 2 字节
+ea_decode	d8	2c82	300	值 300；占用 2 字节
+ea_decode	d9	7fff	16383	值 16383；占用 2 字节
+ea_decode	d10	000081	16384	值 16384；占用 3 字节
+ea_decode	d11	7f7f83	65535	值 65535；占用 3 字节
+ea_decode	d12	7f7fff	2097151	值 2097151；占用 3 字节
+ea_decode	d13	00000081	2097152	值 2097152；占用 4 字节
+ea_decode	d14	7f7f7fff	268435455	值 268435455；占用 4 字节
+ea_decode	d15		NEED_MORE	空输入；截断
+ea_decode	d16	00	NEED_MORE	只有一个非终止字节；截断
+ea_decode	d17	000000	NEED_MORE	三个非终止字节；截断
+ea_decode	d18	0081	128	limit 截在终止字节之前由调用方处理；这里整段解析；占用 2 字节
+ea_decode	d19	00000000	UNTERMINATED	连续 4 字节没有终止位；连续 4 字节没有终止位
+ea_decode	d20	7f7f7f7f81	UNTERMINATED	连续 4 字节没有终止位（后面还有数据）；连续 4 字节没有终止位
+ea_decode	d21	0080	0	非最短形式：0 → 00 80；占用 2 字节
+
+b64_encode	v0			RFC 4648 第 10 节
+b64_decode_text	v0			RFC 4648 第 10 节
+b64_encode	v1	66	Zg==	RFC 4648 第 10 节
+b64_decode_text	v1	Zg==	66	RFC 4648 第 10 节
+b64_encode	v2	666f	Zm8=	RFC 4648 第 10 节
+b64_decode_text	v2	Zm8=	666f	RFC 4648 第 10 节
+b64_encode	v3	666f6f	Zm9v	RFC 4648 第 10 节
+b64_decode_text	v3	Zm9v	666f6f	RFC 4648 第 10 节
+b64_encode	v4	666f6f62	Zm9vYg==	RFC 4648 第 10 节
+b64_decode_text	v4	Zm9vYg==	666f6f62	RFC 4648 第 10 节
+b64_encode	v5	666f6f6261	Zm9vYmE=	RFC 4648 第 10 节
+b64_decode_text	v5	Zm9vYmE=	666f6f6261	RFC 4648 第 10 节
+b64_encode	v6	666f6f626172	Zm9vYmFy	RFC 4648 第 10 节
+b64_decode_text	v6	Zm9vYmFy	666f6f626172	RFC 4648 第 10 节
+
+hex_roundtrip	h0	000f7f80ff	000f7f80ff	往返（含 0x00/0xFF 边界）
+hex_roundtrip	h1	000102030405060708090a0b0c0d0e0f	000102030405060708090a0b0c0d0e0f	往返（含 0x00/0xFF 边界）
+hex_roundtrip	h2			往返（含 0x00/0xFF 边界）
+
+b64_encode	all256	000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff	AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w==	全部 256 个字节值
+b64_decode_text	all256	AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w==	000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff	全部 256 个字节值
+
+ipv4_canonical	good0	0.0.0.0	YES	Ipv4TextTest.kt 接受
+ipv4_canonical	good1	192.0.2.10	YES	Ipv4TextTest.kt 接受
+ipv4_canonical	good2	192.168.66.100	YES	Ipv4TextTest.kt 接受
+ipv4_canonical	good3	10.123.200.254	YES	Ipv4TextTest.kt 接受
+ipv4_canonical	good4	255.255.255.255	YES	Ipv4TextTest.kt 接受
+ipv4_canonical	good5	1.2.3.4	YES	Ipv4TextTest.kt 接受
+ipv4_canonical	bad0		NO	Ipv4TextTest.kt 拒绝
+ipv4_canonical	bad1	1.2.3	NO	Ipv4TextTest.kt 拒绝
+ipv4_canonical	bad2	1.2.3.4.5	NO	Ipv4TextTest.kt 拒绝
+ipv4_canonical	bad3	1..3.4	NO	Ipv4TextTest.kt 拒绝
+ipv4_canonical	bad4	.1.2.3	NO	Ipv4TextTest.kt 拒绝
+ipv4_canonical	bad5	1.2.3.	NO	Ipv4TextTest.kt 拒绝
+ipv4_canonical	bad6	192.168.066.100	NO	Ipv4TextTest.kt 拒绝
+ipv4_canonical	bad7	01.2.3.4	NO	Ipv4TextTest.kt 拒绝
+ipv4_canonical	bad8	00.1.1.1	NO	Ipv4TextTest.kt 拒绝
+ipv4_canonical	bad9	256.1.1.1	NO	Ipv4TextTest.kt 拒绝
+ipv4_canonical	bad10	1.2.3.999	NO	Ipv4TextTest.kt 拒绝
+ipv4_canonical	bad11	1000.1.1.1	NO	Ipv4TextTest.kt 拒绝
+ipv4_canonical	bad12	1.2.3.a	NO	Ipv4TextTest.kt 拒绝
+ipv4_canonical	bad13	+1.2.3.4	NO	Ipv4TextTest.kt 拒绝
+ipv4_canonical	bad14	-1.2.3.4	NO	Ipv4TextTest.kt 拒绝
+
+utf8_decode	ok0			Utf8Test.kt 接受：空
+utf8_decode	ok1	4f70656e4843	4f70656e4843	Utf8Test.kt 接受：OpenHC
+utf8_decode	ok2	e6b58be8af95	e6b58be8af95	Utf8Test.kt 接受：测试
+utf8_decode	ok3	f09f9880	f09f9880	Utf8Test.kt 接受：U+1F600
+utf8_error	bad0	ff	ERROR	Utf8Test.kt 拒绝
+utf8_error	bad1	80	ERROR	Utf8Test.kt 拒绝
+utf8_error	bad2	c0af	ERROR	Utf8Test.kt 拒绝
+utf8_error	bad3	eda080	ERROR	Utf8Test.kt 拒绝
+utf8_error	bad4	e6b5	ERROR	Utf8Test.kt 拒绝
+utf8_error	bad5	f4908080	ERROR	Utf8Test.kt 拒绝
+utf8_error	bad6	41ff42	ERROR	Utf8Test.kt 拒绝
+
+json_compact	ok0	1	1	JsonCodecTest.kt 相关：标量
+json_compact	ok1	[1, "a"]	[1,"a"]	JsonCodecTest.kt 相关：数组
+json_compact	ok2	{"k": "中文", "n": 2}	{"k":"中文","n":2}	JsonCodecTest.kt 相关：对象与中文
+json_compact	ok3	1.50e2	1.50e2	JsonCodecTest.kt 相关：数字字面量保持原样
+json_compact	ok4	"\u4e2d"	"中"	JsonCodecTest.kt 相关：\u 转义
+json_compact	ok5	"\ud83d\ude00"	"😀"	JsonCodecTest.kt 相关：代理项对
+json_error	bad0	{"secret":	ERROR	JsonCodecTest.kt 拒绝非法 JSON
+json_error	bad1		ERROR	JsonCodecTest.kt 拒绝非法 JSON
+json_error	bad2	{} {}	ERROR	JsonCodecTest.kt 拒绝非法 JSON
+json_error	bad3	{'a':1}	ERROR	JsonCodecTest.kt 拒绝非法 JSON
+json_error	bad4	[1,]	ERROR	JsonCodecTest.kt 拒绝非法 JSON
+json_error	bad5	"\ude00"	ERROR	JsonCodecTest.kt 拒绝非法 JSON
+
+sha256	s0		e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	FIPS 180-4 公开向量
+sha256	s1	616263	ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad	FIPS 180-4 公开向量
+sha256	s2	6162636462636465636465666465666765666768666768696768696a68696a6b696a6b6c6a6b6c6d6b6c6d6e6c6d6e6f6d6e6f706e6f7071	248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1	FIPS 180-4 公开向量
+hmac_sha256	h0	0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b:4869205468657265	b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7	RFC 4231 用例
+hmac_sha256	h1	4a656665:7768617420646f2079612077616e7420666f72206e6f7468696e673f	5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843	RFC 4231 用例
+hmac_sha256	h2	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:54657374205573696e67204c6172676572205468616e20426c6f636b2d53697a65204b6579202d2048617368204b6579204669727374	60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54	RFC 4231 用例
+
+tlv_encode	tag1-len0	1:	8180	Python 独立复算
+tlv_encode	tag1-len8	1:0102030405060708	81880102030405060708	Python 独立复算
+tlv_encode	tag7-len17	7:30323a31313a32323a33333a34343a3535	879130323a31313a32323a33333a34343a3535	Python 独立复算
+tlv_encode	tag300-len5	300:030a11181f	2c8285030a11181f	Python 独立复算
+
+carinfo_encode	identity-1	abcdef:1:CD1C73F369C5FE0B80808D3D0335EAF7D99B2AB9FE15403DC621C166FBADCB6F:021122334455:192.168.66.123:40001	68776e65617262795b000100000101000001010103abcdef0201010320cd1c73f369c5fe0b80808d3d0335eaf7d99b2ab9fe15403dc621c166fbadcb6f0406021122334455060e3139322e3136382e36362e3132330704419c0000	Python 独立复算
+carinfo_encode	identity-2	123456:120:8B0B8B908B3F4A710D3E64AC50D1B5888415BCB858ABC4326990A99D0C12410E:0a1b2c3d4e5f:10.123.200.254:65535	68776e65617262795b00010000010100000101010312345602017803208b0b8b908b3f4a710d3e64ac50d1b5888415bcb858abc4326990a99d0c12410e04060a1b2c3d4e5f060e31302e3132332e3230302e3235340704ffff0000	Python 独立复算
+carinfo_parse	identity-1	68776e65617262795b000100000101000001010103abcdef0201010320cd1c73f369c5fe0b80808d3d0335eaf7d99b2ab9fe15403dc621c166fbadcb6f0406021122334455060e3139322e3136382e36362e3132330704419c0000	192.168.66.123:40001/1	Python 独立复算
+carinfo_parse	identity-2	68776e65617262795b00010000010100000101010312345602017803208b0b8b908b3f4a710d3e64ac50d1b5888415bcb858abc4326990a99d0c12410e04060a1b2c3d4e5f060e31302e3132332e3230302e3235340704ffff0000	10.123.200.254:65535/120	Python 独立复算
+nearby_const	carinfo_length	carinfo_length	91	CarInfo.LENGTH
+nearby_const	carinfo_host_ip_length	carinfo_host_ip_length	14	CarInfo.HOST_IP_LENGTH
+
+frame_encode_plain	outer0-len0	0:	7f808080805d82	Python 独立复算
+frame_decode	outer0-len0	7f808080805d82	outer=0,flag=0,enc=false,payload=	Python 独立复算
+frame_encode_plain	outer1-len3	1:010203	7f81808083010203f157	Python 独立复算
+frame_decode	outer1-len3	7f81808083010203f157	outer=1,flag=0,enc=false,payload=010203	Python 独立复算
+frame_encode_plain	outer132-len20	132:030a11181f262d343b424950575e656c737a8188	7f0481808094030a11181f262d343b424950575e656c737a8188e9ce	Python 独立复算
+frame_decode	outer132-len20	7f0481808094030a11181f262d343b424950575e656c737a8188e9ce	outer=132,flag=0,enc=false,payload=030a11181f262d343b424950575e656c737a8188	Python 独立复算
+
+
+aes_block	fips197-c1	000102030405060708090a0b0c0d0e0f:00112233445566778899aabbccddeeff	69c4e0d86a7b0430d8cdb78070b4c55a	FIPS-197 附录 C.1
+aes_ctr	f51-64	2b7e151628aed2a6abf7158809cf4f3c:f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff:6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e5130c81c46a35ce411e5fbc1191a0a52eff69f2445df4f9b17ad2b417be66c3710	874d6191b620e3261bef6864990db6ce9806f66b7970fdff8617187bb9fffdff5ae4df3edbd5d35e5b4f09020db03eab1e031dda2fbe03d1792170a0f3009cee	NIST SP 800-38A F.5.1（取前 64 字节）
+aes_ctr	f51-17	2b7e151628aed2a6abf7158809cf4f3c:f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff:6bc1bee22e409f96e93d7e117393172aae	874d6191b620e3261bef6864990db6ce98	NIST SP 800-38A F.5.1（取前 17 字节）
+aes_ctr	f51-1	2b7e151628aed2a6abf7158809cf4f3c:f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff:6b	87	NIST SP 800-38A F.5.1（取前 1 字节）
+aes_cfb_enc	f313-64	2b7e151628aed2a6abf7158809cf4f3c:000102030405060708090a0b0c0d0e0f:6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e5130c81c46a35ce411e5fbc1191a0a52eff69f2445df4f9b17ad2b417be66c3710	3b3fd92eb72dad20333449f8e83cfb4ac8a64537a0b3a93fcde3cdad9f1ce58b26751f67a3cbb140b1808cf187a4f4dfc04b05357c5d1c0eeac4c66f9ff7f2e6	NIST SP 800-38A F.3.13 CFB128（取前 64 字节）
+aes_cfb_enc	f313-17	2b7e151628aed2a6abf7158809cf4f3c:000102030405060708090a0b0c0d0e0f:6bc1bee22e409f96e93d7e117393172aae	3b3fd92eb72dad20333449f8e83cfb4ac8	NIST SP 800-38A F.3.13 CFB128（取前 17 字节）
+aes_cfb_dec	f314-64	2b7e151628aed2a6abf7158809cf4f3c:000102030405060708090a0b0c0d0e0f:3b3fd92eb72dad20333449f8e83cfb4ac8a64537a0b3a93fcde3cdad9f1ce58b26751f67a3cbb140b1808cf187a4f4dfc04b05357c5d1c0eeac4c66f9ff7f2e6	6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e5130c81c46a35ce411e5fbc1191a0a52eff69f2445df4f9b17ad2b417be66c3710	NIST SP 800-38A F.3.14 CFB128（取前 64 字节）
+aes_cfb_dec	f314-15	2b7e151628aed2a6abf7158809cf4f3c:000102030405060708090a0b0c0d0e0f:3b3fd92eb72dad20333449f8e83cfb	6bc1bee22e409f96e93d7e11739317	NIST SP 800-38A F.3.14 CFB128（取前 15 字节）

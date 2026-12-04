@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "id": "hicar7_app",
+  "version": "0.1.0",
+  "tree": "package",
+  "modules": [
+    "src/app.js",
+    "src/state.js",
+    "src/protocol.js",
+    "src/renderer.js",
+    "src/pin_display.js",
+    "src/text_display.js",
+    "src/log_display.js",
+    "src/qr_display.js",
+    "src/qrcodegen.js",
+    "src/cjk_font.js",
+    "src/strings.zh.js",
+    "lib/mgu_render_client.js"
+  ],
+  "sdk": [
+    "oap-sdk/src/core/OnlineApp.js",
+    "oap-sdk/src/logging/logging"
+  ]
+}

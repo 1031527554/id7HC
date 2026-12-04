@@ -1,0 +1,13 @@
+{
+  "_comment": "应用自己画到屏幕上的中文短语（**单一来源**：应用读它，tools/app/gen-cjk-glyphs.py 也读它来生成字模）。改这里之后必须重跑字模生成器，否则用例会红（见 test/app_cjk_font.test.js）。",
+  "connecting": "连接中",
+  "idle": "未连接",
+  "stopped": "已停止",
+  "receiver_down": "接收服务未运行",
+  "waiting": "等待手机",
+  "wireless_plain": "无线（不接管）",
+  "wireless_takeover": "无线接管中",
+  "qr_unavailable": "配对二维码不可用",
+  "wifi_blocked": "起网被拒绝",
+  "pairing_code": "配对码"
+}

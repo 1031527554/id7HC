@@ -1,0 +1,35 @@
+{
+  "name": "hicar7_app",
+  "version": "0.1.0",
+  "description": "HiCar on iDrive 7: connect a Huawei phone, show its screen, take input",
+  "private": false,
+  "main": "javascript/app.js",
+  "oapAppSettings": {
+    "maxDiskUsage": 26214400,
+    "cpuLimit": 30,
+    "memoryThresholdKB": 131072,
+    "priority": "PRIO_MEDIUM",
+    "visibility": "FOREGROUND",
+    "latencyClass": "FOREGROUND",
+    "loggingId": "HICR",
+    "userLoginRequired": false,
+    "backgroundPriority": 150
+  },
+  "files": [
+    "package.json",
+    "rhmiData",
+    "javascript",
+    "npm-shrinkwrap.json"
+  ],
+  "dependencies": {
+    "oap-sdk": "24.10.2"
+  },
+  "engines": {
+    "node": ">=8.7.0"
+  },
+  "author": "hicar7 project",
+  "license": "GPL-3.0-only",
+  "mguHmi": [
+    "ID7"
+  ]
+}

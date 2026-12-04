@@ -1,0 +1,73 @@
+# hicar7 —— 发布用忽略规则
+#
+# 原则：**只发布源码与文档**。可发布内容约 4.5 MB；下列被排除的东西合计数百 MB
+# （上游克隆 / oracle 工作区 / 构建产物 / JDK），它们既不进公开仓库，也不进任何发布包。
+# 每一项该排除的原因、以及"要用时怎么拿回来"，见 `docs/publishing.md`。
+
+# ── 上游只读参考克隆：**绝不入库** ──────────────────────────────────────────────
+# 6 个各自带 .git 的上游仓库（mgu-store / OpenHC / idrive7-apps / idrive-apps /
+# idrive7-system-monitor / car-apps）。它们的许可各不相同（含 PolyForm Strict，禁止再分发），
+# 所以**不能**随本仓库一起发布。需要时按 `docs/publishing.md` 的克隆命令按**钉住的 commit** 取回。
+# 注意：必须是 `/src/`（带前导斜杠）—— 否则会连 `apps/hicar7_app/src/` 一起忽略掉 ✗
+/src/
+
+# ── Oracle（协议向量取证工作区）：约 342 MB，含打包进来的 Eclipse Temurin JDK ────
+# 详见 `docs/oracle-report.md`（历史记录）。同样按 `docs/publishing.md` 重建。
+/oracle/
+
+# ── 构建产物与打包中间产物（都可复现生成，不进库）────────────────────────────
+# 必须逐条写具体路径：`build/` 这种裸模式会连 `tools/build/`（我们的构建 harness）一起吃掉 ✗
+/native/hicar7-recv/build/
+/tools/target-build/out/
+/tools/pack/out/
+/build/
+/dist/
+*.tgz
+
+# ── 任何层级的 VCS 目录（上游克隆自带）─────────────────────────────────────────
+.git/
+
+# ── 车机身份资产：含 nearby 三段密钥与认证服务身份，**绝不入库、绝不进包** ────────
+# 它的合法来源是官方 OpenHC 正式安装包（见 docs/runbook-mgu.md「身份文件从哪来」），
+# 存放位置建议放在仓库之外，例如 ~/.config/hicar7/openhc-identity.json（0600，root）。
+openhc-identity.json
+**/openhc-identity.json
+*identity*.json
+# 注意：这里**没有** `!**/test/**/*identity*.json` 之类的反向否定 ✗
+# —— 那条规则会把 test/ 下的身份文件重新纳回跟踪，正是必须避免的事。
+
+# ── 信任库（配对记录）：与身份一样属于设备私有数据 ──────────────────────────────
+trust.bin
+**/trust.bin
+
+# ── 私钥与已知主机材料：一律不入库（真值放仓库外，如 ~/.config/hicar7/）──────────
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+*.pkcs1.pem
+*.pem
+*.key
+known_hosts
+known_hosts.*
+
+# ── 从车上取回的输出：可能含主机名 / MAC / 序列号（建议写到仓库外）───────────────
+m0.out
+**/m0-*.out
+*.vehicle.log
+**/probe-*.out
+
+# ── 依赖与工具缓存 ────────────────────────────────────────────────────────────
+node_modules/
+.gradle/
+__pycache__/
+*.pyc
+*.o
+*.obj
+
+# ── 过期的交付状态快照：**留在本地、不入库** ────────────────────────────────────
+# 这两份是早期（约 40 轮时）生成的"交付状态"，正文与现状不符（还写着"三处未落"之类），
+# 且没有任何文档引用它们 ⇒ 公开仓库里放一份过期状态只会误导人 ✗（2026-12-04 审计发现）。
+/docs/status-draft.md
+/docs/delivery-status.html
+

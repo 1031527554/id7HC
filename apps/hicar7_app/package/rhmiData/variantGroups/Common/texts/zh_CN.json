@@ -1,0 +1,5 @@
+{
+  "SID_HICAR7_TITLE": "HiCar",
+  "SID_HICAR7_STATUS": "未连接",
+  "SID_HICAR7_HINT": "请先在 Store 中启动 HiCar 接收服务，再用手机连接。"
+}

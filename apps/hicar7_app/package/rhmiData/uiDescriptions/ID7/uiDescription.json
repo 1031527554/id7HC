@@ -1,0 +1,73 @@
+{
+  "schemaVersion": "1.3.0",
+  "containers": {
+    "20974": {
+      "type": "state",
+      "name": "hicar7Main",
+      "components": {
+        "2": {
+          "type": "title",
+          "name": "hicar7Main_Title",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "SID_HICAR7_TITLE",
+                "type": "StringId"
+              }
+            }
+          ]
+        },
+        "3": {
+          "type": "label",
+          "name": "hicar7Status",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "SID_HICAR7_STATUS",
+                "type": "StringId"
+              }
+            }
+          ]
+        },
+        "4": {
+          "type": "label",
+          "name": "hicar7Hint",
+          "properties": {
+            "Visible": {
+              "value": 1,
+              "type": "UInt"
+            },
+            "Focusable": {
+              "value": 0,
+              "type": "UInt"
+            }
+          },
+          "rows": [
+            {
+              "Text": {
+                "value": "SID_HICAR7_HINT",
+                "type": "StringId"
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}
