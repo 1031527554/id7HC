@@ -13,7 +13,7 @@
 
 | 检查 | 命令 | 期望 |
 |---|---|---|
-| C++ 单元测试 + 向量 | `wsl -d Ubuntu-22.04 -- bash -lc 'EXCLUDE="" TEST_EXCLUDE="" sh /mnt/c/.../tools/build/isolated.sh'` | `25066 checks, 0 failures, 678 cases`；`316` 向量；0 告警；`MAX_GLIBC=2.25` |
+| C++ 单元测试 + 向量 | `wsl -d Ubuntu-22.04 -- bash -lc 'EXCLUDE="" TEST_EXCLUDE="" sh /mnt/c/.../tools/build/isolated.sh'` | `25106 checks, 0 failures, 686 cases`；`316` 向量；0 告警；`MAX_GLIBC=2.25` |
 | 装机干跑（上游装机程序） | `node tools/build/install-dryrun.js`（Linux/WSL） | `45 of 45 checks ok` |
 | 应用构建（上游 OAP 链接器） | `node tools/build/app-link-dryrun.js` | `13 of 13 checks ok` |
 | 服务端到端（TCP 基线） | `powershell -File tools/build/regression-serve.ps1` | 与 `tools/build/serve-baseline.json` **完全一致** |
@@ -21,7 +21,7 @@
 | 常驻/会话（`--relisten`） | `node tools/app/regression-relisten.js` | `30 of 30 checks ok` |
 | 服务冒烟 + 损坏信任库 | `powershell -File tools/build/smoke-serve.ps1` | `11 checks`；损坏信任库=启动失败且不清空 |
 | 长跑（两种） | `powershell -File tools/build/soak-serve.ps1 -Seconds 20 [-Waiting]` | 100% 回包；RSS 增长 < 8 MiB；`-Waiting` 另要求 0 个 `ended` |
-| App 单元测试 | `node tools/app/run-tests.js` | `280 checks, 0 failures` |
+| App 单元测试 | `node tools/app/run-tests.js` | `457 checks, 0 failures` |
 | RHMI | `cd apps/hicar7_app && node tools/test_rhmi.js` | `219 checks`（37 locale） |
 | Node 8 兼容闸门 | `node tools/app/check-node8.js` | `0 violations` |
 | 发布一致性 | `node tools/pack/validate-catalog.js` | `catalog 与产物一致：OK` |

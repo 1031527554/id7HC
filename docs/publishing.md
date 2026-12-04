@@ -211,6 +211,19 @@ node tools/pack/check-repo-layout.js     # 发布布局：schema、条目字段�
 > **注意**：发布成"源"时，请把 `dist/` 里的产物与 `catalog.json` 放进**同一个目录** ——
 > 拿任一边单独当源都会缺东西。
 
+### 5.6 发布**后**验证（必须用公开 URL 跑一遍）
+
+`validate-catalog.js` 只核对**本地** `dist/`；车机走的是 **HTTPS**（catalog 从 Release 下来 → 按 `artifact.url`
+下载产物 → 核对 size+sha256）。**任何一环出错都只会在车上才暴露** ✗ ⇒ 发布后必须用公开 URL 验一遍：
+
+```sh
+node tools/pack/verify-store-source.js      # 判据 = 退出码；预期 "10 checks, 0 failures"
+```
+
+它会：① 从产物 URL 反推同目录的 `catalog.json` 并下载，与本地**逐字节**比对；② 按 `artifact.url`
+（绝对地址）下载每个产物，核对 **HTTP 200 + size + sha256**。**只用公开 URL、不带任何凭据** ✓。
+（本仓库 2026-12-04 实测：**10/10**，另有一份更细的 PowerShell 版在发布当时跑出 **15/15**。）
+
 ## 6. 发布前自检清单
 
 逐条都要**有原始输出**，不能只看"我记得改过了"。

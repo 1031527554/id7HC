@@ -5,7 +5,9 @@
 
 ## 0. 最新状态（2026-12-04）——**接手先读这一节，与下文冲突以本节为准**
 
-**一句话**：**离车工作全部完成并逐项验证**（总闸退出码 0）；**ENET 已接入** ✓（2026-12-04），**只读第一步已完成** ✓（① 环境/前提 ✓ ② 探针 ✓ —— 阻塞 1 项 = 装机时才会创建的 41000 规则）；唯一未完成项是**装机 + 实机验收**（**写操作，逐条单独授权**）。车主的是 **iDrive 7 + Harman Kardon**。
+**一句话**：**已公开发布** ✓（2026-12-04：源码推到 **https://github.com/1031527554/id7HC**，Store 源＝**tag `catalog` 的 Release**，并用**公开 URL**端到端验过 ✓）；**离车工作全部完成并逐项验证**（总闸退出码 0）；**ENET 已接入** ✓，**只读第一步已完成** ✓（阻塞 1 项 = 装机时才会创建的 41000 规则）。⇒ **唯一未完成项 = 在车上安装 + 按 runbook §7 验收**（**写操作，逐条单独授权**）。车主的是 **iDrive 7 + Harman Kardon**。
+
+> 📦 **发布信息（车主照抄即可）**：车机 **Store → Add source 填 `1031527554/id7HC` → 选 `Releases`**（**别选分支**）⇒ 装 tool（`hicar7-recv`）再装应用（`hicar7_app`）；装前确认 **`mgu-deploy ≥0.7.0`**（实车 0.8.36 ✓）、**`renderer`** 提供者（`mgu-render` ✓）、**`oap-sdk` donor**（Store 自带 ✓）。发布后验证脚本：`node tools/pack/verify-store-source.js`（只用公开 URL，预期 10 项全过 ✓）。
 
 > ⚠️ **判据更正（2026-12-04 实测）**：**不要用 `ping <车机IP>` 判断"接上没有"** ✗ —— 本车 nft 的 `icmp accept` 只给 `vlan73`/`wlan_bridge`，**`socnet0`（169.254.x）上 ping 本来就不会通**；实测 **`ping` 4/4 超时、但 `TCP 22` 通**（`arp` 里车机 MAC `<车机MAC>` **Reachable**）⇒ 正确判据是 **TCP 22 可达**（或直接 `ssh` 一次）。
 
@@ -13,8 +15,8 @@
 
 | 项 | 值 |
 |---|---|
-| C++ 单测 | **25066 checks / 678 用例 / 0 失败 / 0 诊断** |
-| 应用套件 | **280 checks / 0 失败**（含中文点阵覆盖用例 ✓）|
+| C++ 单测 | **25106 checks / 686 用例 / 0 失败 / 0 诊断** |
+| 应用套件 | **457 checks / 0 失败**（含中文点阵覆盖用例 ✓）|
 | 文档与代码一致 | 29 checks / 0 失败 |
 | 车机上机脚本语法 | 4 个：`probe-readonly` / **`probe-audio-path`** / `preflight-wireless` / `try-connman-tether` |
 | 门禁新增防线 | **产物二进制 = 构建产物（逐字节 cmp）** ✓（12-02 踩过"打进旧二进制" ✗）|
@@ -58,7 +60,7 @@
 
 > 工作区 `C:\Users\<本机用户目录>\Documents\deepseek-harness\default-workspace\hicar-id7`（BMW iDrive 7 / MGU 的 HiCar 车机端：基于 mgu-store 的打包/安装体系 + 参考 OpenHC 的 GPL-3.0 Kotlin 实现）。
 > 请**先读** `docs/handoff.md` **§0（最新状态）**、`README.md`、`docs/on-car-runbook.md`；证据链台账是 `docs/porting-notes.md`（**最后几行是最新**）。
-> 当前状态：**离车工作全部完成**，`sh tools/build/preflight-release.sh` 退出 0（C++ 25066 checks / 678 用例 / 0 告警；应用 280 checks）。**ENET 已接入** ✓（判据是 **TCP 22 可达**，不是 ping —— 本车 socnet0 上 ping 本来就不通 ✗）；**只读第一步已完成**（阻塞 1 项 = 装机时才创建的 41000 规则）。**唯一未完成项 = 装机 + 实车验收**（写操作逐条单独授权）。
+> 当前状态：**离车工作全部完成**，`sh tools/build/preflight-release.sh` 退出 0（C++ 25106 checks / 686 用例 / 0 告警；应用 457 checks）。**ENET 已接入** ✓（判据是 **TCP 22 可达**，不是 ping —— 本车 socnet0 上 ping 本来就不通 ✗）；**只读第一步已完成**（阻塞 1 项 = 装机时才创建的 41000 规则）。**唯一未完成项 = 装机 + 实车验收**（写操作逐条单独授权）。
 > 我的车是 **iDrive 7 + Harman Kardon**。
 > 纪律（务必遵守）：改行为必须**补用例并复跑总闸**；**不做未验证的假设**；**不碰 `carplay`/`aapd`**；上车**先只读**、写操作逐条单独授权；文档必须与代码一致（有门禁检查 ✓）。
 > 现在请：<写你要做的事>
@@ -72,7 +74,7 @@
 | **放行持久化** | `fw.sh` + `hicar7-recv-fw.service`（幂等插入 + 每 15 s 复查 + 停止清理）；装机干跑 **41/41** |
 | **M3 硬解** | `media/h264_nal`（Annex-B/SPS）+ `media/va_api`（dlopen 可注入）+ `media/vaapi_decoder` + `--serve --decode`；降级路径已实测 |
 | **M6 音频** | `media/alsa_api` + `media/alsa_audio_sink`（每路增益/静音/焦点）+ `dmsdp/audio/audio_session`（状态机/消息层/参数）+ module 4 焦点接线 + `--serve --audio`；摘要字段已实测 |
-| **二维码配对** | `nearby/pairing_qr_code`（载荷）+ `serve` 的 `status.pairingQr/pairingQrReason`（实测 7/7）+ 应用 `qr_display`/`renderer`/`app.js`（应用套件 280 checks）|
+| **二维码配对** | `nearby/pairing_qr_code`（载荷）+ `serve` 的 `status.pairingQr/pairingQrReason`（实测 7/7）+ 应用 `qr_display`/`renderer`/`app.js`（应用套件 457 checks）|
 | **无线协议侧** | `session/wireless_session`（含 `connection_info` → `send_connection_info`）+ `nearby/wifi`（连接串/信道）+ `nearby/nearby_session` — **全部早就完成** |
 | **无线平台侧（离车件）** | `net/hostapd_config`（配置）+ `net/ap_process`（先写后拉/幂等/失败如实）+ `net/posix_ap_launcher`（spawn/回收/优雅终止）+ `session/wifi_network_platform`（起网适配器）+ `session/wireless_platform_driver`（动作→起网→回调）|
 | **上车路径** | `docs/on-car-runbook.md`（每步判据 + 假通过） |
@@ -141,9 +143,9 @@
 ## 3. 验证命令与当前基线（2026-11-27）
 
 ```sh
-# C++（25066 checks / 678 用例 / 316 向量 / 0 告警）
+# C++（25106 checks / 686 用例 / 316 向量 / 0 告警）
 wsl -d Ubuntu-22.04 -- bash -lc 'sh tools/build/isolated.sh'
-# 应用（280 checks / 0 失败）+ 二维码位图（14/14）+ 配对状态（7/7）
+# 应用（457 checks / 0 失败）+ 二维码位图（14/14）+ 配对状态（7/7）
 wsl -d Ubuntu-22.04 -- bash -lc 'node tools/app/run-tests.js; node tools/app/check-qr-display.js; node tools/app/check-pairing-status.js <身份文件>'
 # 产物与装机
 node tools/pack/validate-catalog.js        # OK
@@ -181,8 +183,8 @@ wsl -d Ubuntu-22.04 -- bash -lc 'node tools/build/app-link-dryrun.js'  # 13/13
 开机先跑这三条，任何一条不过都别上车：
 
 ```sh
-wsl -d Ubuntu-22.04 -- bash -lc 'sh tools/build/isolated.sh'            # C++ 25066 checks / 678 用例 / 0 告警
-wsl -d Ubuntu-22.04 -- bash -lc 'node tools/app/run-tests.js'            # 应用 280 checks
+wsl -d Ubuntu-22.04 -- bash -lc 'sh tools/build/isolated.sh'            # C++ 25106 checks / 686 用例 / 0 告警
+wsl -d Ubuntu-22.04 -- bash -lc 'node tools/app/run-tests.js'            # 应用 457 checks
 wsl -d Ubuntu-22.04 -- bash -lc 'sh tools/car/preflight-wireless.sh <身份> <蓝牙地址> <PIN> lo HiCar-1 12345678 2412 192.168.66.1'   # 10/10
 ```
 
@@ -229,7 +231,7 @@ wsl -d Ubuntu-22.04 -- bash -lc 'sh tools/car/preflight-wireless.sh <身份> <�
 ## 8. 交付体检基线（2026-11-30）
 
 ```sh
-wsl -d Ubuntu-22.04 -- bash -lc 'sh tools/build/isolated.sh'                     # C++ 25066 checks / 678 用例
+wsl -d Ubuntu-22.04 -- bash -lc 'sh tools/build/isolated.sh'                     # C++ 25106 checks / 686 用例
 wsl -d Ubuntu-22.04 -- bash -lc 'node tools/app/run-tests.js'                     # 应用
 wsl -d Ubuntu-22.04 -- bash -lc 'node tools/app/check-qr-display.js'              # 二维码位图
 wsl -d Ubuntu-22.04 -- bash -lc 'node tools/app/check-pairing-status.js <身份>'    # 配对载荷
@@ -244,8 +246,8 @@ wsl -d Ubuntu-22.04 -- bash -lc 'sh tools/car/preflight-wireless.sh <身份> <�
 
 | 项 | 基线 |
 |---|---|
-| C++ | **25066 checks / 678 用例 / 316 向量 / 0 失败 / 0 诊断** |
-| 应用 / 二维码 / 配对 / 身份 | 280 checks·0 失败 / 14 of 14 / 7 of 7 / OK |
+| C++ | **25106 checks / 686 用例 / 316 向量 / 0 失败 / 0 诊断** |
+| 应用 / 二维码 / 配对 / 身份 | 457 checks·0 失败 / 14 of 14 / 7 of 7 / OK |
 | RHMI | **219 checks pass**（1 state、6 ids、37 locales） |
 | 装机干跑 / 链接干跑 | OK（45 of 45）/ OK（13 of 13） |
 | 无线预检 | **33 of 33 OK**（离车侧；车机上 **34 of 34**：机器上有 `connmanctl` 时会多一项"tether 当前状态"）。含四份一致性自检（第 7 节）、"起网失败⇒转有线不空转"（第 8 节）、`--selftest`（第 9 节）、自动重连连接码稳定（第 10 节）、有线筛选只在显式 `--local-ip` 时开（第 11 节）、`fw.sh` 坏端口立刻失败 + 失败会认输（第 12 节）、快照落盘完整 + 对照判据（第 13 节）、**探针含蓝牙线索/装机版本两段 + 试验脚本默认空跑且真跑有 trap 收网**（第 14 节）；各自只占预检里**一行**（括号里的数字是它们**内部**项数）|

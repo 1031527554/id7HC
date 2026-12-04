@@ -16,6 +16,9 @@
 //   R4b **跨文件**一致：应用套件计数（`应用…NNN checks` 或 `run-tests.js … NNN checks`）只能有一个取值。
 //   R4c **真值**检查：文档里写的产物尺寸（`catalog ↔ 产物` 那行）必须等于磁盘 `dist/*.tgz` 的**实际**字节数
 //       （只让文档彼此一致不够 ✗ —— 产物会随每次重新打包变大）。
+//   R4d **与实测基线核对**：文档里的 C++/应用计数必须等于 `tools/build/baseline.json`（总闸用**本次真跑**的值核对它）。
+//       R4a/R4b 只保证"文档之间一致" ⇒ **两边一起写错照样绿** ✗ —— 2026-12-04 真踩到（日志功能加用例后
+//       C++ 25066→25106、应用 280→457，文档没跟上，而门禁全绿 ✗）。
 //   R5  "明确未做"清单必须两处一致（README.md 与 docs/handoff.md）。
 //   ＋  每次运行**先跑自检**：用临时目录造"应红/应绿"的样例，证明上面这些规则真的会响。
 //       规则失效 ⇒ 自检红 ⇒ 退出 1（"检查器自己没牙"必须先被抓住 ✗）。
@@ -86,15 +89,50 @@ function addTo(map, key, at) {
 // 基线取证：把「当前基线文档」里的三类口径抓出来。
 // 注意 C++ 有**两种**书写风格，都要认：
 //   `25066 checks / 678 用例`  与  `23962 checks, 0 failures, 494 cases`
+// C++ 基线的两种书写（R4a 与 R4d **共用同一份规则** ⇒ 两处规则不会各自漂移 ✗）
+const CPP_SHAPES = [
+  /(\d{4,6})\s*checks?\s*\/\s*(\d{2,6})\s*(?:用例|cases)/g,
+  /(\d{4,6})\s*checks?,\s*0\s*failures,\s*(\d{2,6})\s*(?:用例|cases)/g,
+];
+
+/** 一行里出现的所有 C++ 基线（每次重置 lastIndex ✓） */
+function cppBaselinesInLine(line) {
+  const out = [];
+  for (const shape of CPP_SHAPES) {
+    shape.lastIndex = 0;
+    let match;
+    while ((match = shape.exec(line)) !== null) {
+      out.push({ checks: Number(match[1]), cases: Number(match[2]), text: `${match[1]}/${match[2]}` });
+    }
+  }
+  return out;
+}
+
+/** 一行的"应用套件计数"；没有就返回 null。
+ *  三个必须的护栏（都是实测踩出来的）：
+ *   ① 先剥掉 `N of N checks ok` 这类**干跑结论句** ⇒ 不会把 `应用构建 … 13 of 13 checks ok` 的 13 当计数 ✗；
+ *   ② `\b` ⇒ 不会把 `25066 checks` 里的 `5066` 当数 ✗；
+ *   ③ **计数必须出现在"应用 / run-tests.js"附近 40 字符内** ⇒ 散文行里"顺带提到别的 checks 数"
+ *      不会被误当成应用套件计数 ✗（2026-12-04 实测：我在 handoff 一行里写了"应用…预期 10 checks"，
+ *      宽松匹配就把 10 当成了应用套件计数 ⇒ R4b/R4d 双双假红 ✗）。 */
+function appSuitCountInLine(line) {
+  const stripped = line.replace(/\b\d+\s+of\s+\d+\s+checks\s+ok\b/g, '');
+  for (const anchor of [/应用/g, /run-tests\.js/g]) {
+    anchor.lastIndex = 0;
+    let m;
+    while ((m = anchor.exec(stripped)) !== null) {
+      const tail = stripped.slice(m.index, m.index + 40);
+      const found = /\b(\d{2,4})\s*checks\b/.exec(tail);
+      if (found) return Number(found[1]);
+    }
+  }
+  return null;
+}
+
 function collectCurrentNumbers(root) {
   const cpp = new Map();    // "checks/用例" -> ["file:line", ...]
   const app = new Map();    // "checks"      -> ["file:line", ...]
   const sizes = [];         // { kind:'app'|'tool', value:Number, at }
-
-  const cppShapes = [
-    /(\d{4,6})\s*checks?\s*\/\s*(\d{2,6})\s*(?:用例|cases)/g,
-    /(\d{4,6})\s*checks?,\s*0\s*failures,\s*(\d{2,6})\s*(?:用例|cases)/g,
-  ];
 
   for (const rel of CURRENT_DOCS) {
     const abs = path.join(root, rel);
@@ -102,23 +140,9 @@ function collectCurrentNumbers(root) {
     const lines = fs.readFileSync(abs, 'utf8').split(/\r?\n/);
     lines.forEach((line, index) => {
       const at = `${rel}:${index + 1}`;
-      for (const shape of cppShapes) {
-        shape.lastIndex = 0;
-        let match;
-        while ((match = shape.exec(line)) !== null) {
-          addTo(cpp, `${match[1]}/${match[2]}`, at);
-        }
-      }
-      // 应用套件：同一行里既有"应用"或 run-tests.js，又有 NNN checks。
-      // 两个必须的护栏（都是实测踩出来的）：
-      //   ① `\b` ⇒ 不会把 `25066 checks` 里的 `5066` 当成一个数 ✗
-      //   ② 先剥掉 `N of N checks ok` 这种"干跑结论句"⇒ 不会把 `应用构建 … 13 of 13 checks ok`
-      //      里的 13 当成应用套件计数 ✗（2026-12-04 实测：不剥就误报 R4b）
-      if (/应用|run-tests\.js/.test(line)) {
-        const stripped = line.replace(/\b\d+\s+of\s+\d+\s+checks\s+ok\b/g, '');
-        const match = /\b(\d{2,4})\s*checks\b/.exec(stripped);
-        if (match) addTo(app, match[1], at);
-      }
+      for (const item of cppBaselinesInLine(line)) addTo(cpp, item.text, at);
+      const appCount = appSuitCountInLine(line);
+      if (appCount !== null) addTo(app, String(appCount), at);
       // 产物尺寸：`catalog ↔ 产物` 那行里的 `app **83,472 B**` / `tool **934,501 B**`
       if (/catalog/.test(line) && /产物/.test(line)) {
         const appMatch = /app\s*\**\s*([\d,]+)\s*B/.exec(line);
@@ -188,6 +212,32 @@ function analyze(root) {
   reportUnique('R4a', nums.cpp, 'C++ 基线（N checks / M 用例）');
   reportUnique('R4b', nums.app, '应用套件计数（N checks）');
 
+  // ── R4d：**与实测基线核对**（R4a/R4b 只保证"文档之间"一致 ⇒ 两边一起写错它照样绿 ✗；
+  //    这是本轮真踩到的：日志功能加了用例（C++ 25066→25106、应用 280→457），文档没跟上 ✗）
+  const baselinePath = path.join(root, 'tools', 'build', 'baseline.json');
+  if (!fs.existsSync(baselinePath)) {
+    fail('R4d', '（基线文件）', '缺少 tools/build/baseline.json —— R4d 无法核对文档数字（跑总闸会给出实测值）');
+  } else {
+    const baseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8'));
+    for (const rel of CURRENT_DOCS) {
+      const abs = path.join(root, rel);
+      if (!fs.existsSync(abs)) continue;
+      const lines = fs.readFileSync(abs, 'utf8').split(/\r?\n/);
+      lines.forEach((line, index) => {
+        const at = `${rel}:${index + 1}`;
+        for (const item of cppBaselinesInLine(line)) {
+          if (item.checks !== baseline.cpp_checks || item.cases !== baseline.cpp_cases) {
+            fail('R4d', at, `C++ 基线与实测不一致：文档写 ${item.text}，基线是 ${baseline.cpp_checks}/${baseline.cpp_cases}`);
+          }
+        }
+        const appCount = appSuitCountInLine(line);
+        if (appCount !== null && appCount !== baseline.app_checks) {
+          fail('R4d', at, `应用套件计数与实测不一致：文档写 ${appCount}，基线是 ${baseline.app_checks}`);
+        }
+      });
+    }
+  }
+
   // ── R4c：产物尺寸必须等于 dist/ 里**真实**的字节数（不只是文档彼此一致 ✓）
   const distDir = path.join(root, 'dist');
   const sizeOf = (prefix) => {
@@ -249,6 +299,11 @@ function buildFixture(opts) {
 
   fs.writeFileSync(path.join(base, 'README.md'), readme);
   fs.writeFileSync(path.join(docs, 'handoff.md'), handoff);
+  // 基线文件：R4d 用它核对文档里的 C++/应用计数（样例里「10000/500 + 200」与上面的文案一致 ✓）
+  fs.mkdirSync(path.join(base, 'tools', 'build'), { recursive: true });
+  fs.writeFileSync(path.join(base, 'tools', 'build', 'baseline.json'), JSON.stringify({
+    cpp_checks: opts.baselineCppChecks, cpp_cases: opts.baselineCppCases, app_checks: opts.baselineApp,
+  }, null, 2) + '\n');
   // 这行是**假的阳性诱饵**：`N of N checks ok` 是干跑结论句，绝不能被当成"应用套件计数" ✗
   // （2026-12-04 实测：第一版 R4b 就是这么误报的 —— 现在由"全绿样例"守住）
   fs.writeFileSync(path.join(docs, 'verification-status.md'),
@@ -265,6 +320,7 @@ function runSelfTest() {
     readmeCppChecks: 10000, readmeCppCases: 500, handoffCppChecks: 10000, handoffCppCases: 500,
     readmeApp: 200, handoffApp: 200,
     claimApp: 1000, claimTool: 2000, distApp: 1000, distTool: 2000,
+    baselineCppChecks: 10000, baselineCppCases: 500, baselineApp: 200,
     extraLine: '',
   };
   const expect = (name, override, rule, want) => {
@@ -289,6 +345,7 @@ function runSelfTest() {
   expect('C++ 跨文件不一致', { handoffCppChecks: 10001 }, 'R4a', 'hit');
   expect('应用套件跨文件不一致', { handoffApp: 201 }, 'R4b', 'hit');
   expect('产物尺寸与 dist 不一致', { claimApp: 1001 }, 'R4c', 'hit');
+  expect('文档数字与实测基线不一致', { baselineCppChecks: 9999 }, 'R4d', 'hit');
   expect('禁用词仍在', { extraLine: 'hisight 层未移植。' }, 'R1', 'hit');
 
   return problems;
@@ -301,7 +358,7 @@ if (selfProblems.length > 0) {
   for (const problem of selfProblems) console.log('  - ' + problem);
   process.exit(1);
 }
-console.log('doc-consistency: 自检 ok（5 个临时样例：全绿 0 误报；R1/R4a/R4b/R4c 各命中一次）');
+console.log('doc-consistency: 自检 ok（6 个临时样例：全绿 0 误报；R1/R4a/R4b/R4c/R4d 各命中一次）');
 
 const result = analyze(root);
 if (result.failures.length === 0) {

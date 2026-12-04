@@ -152,7 +152,7 @@ sh tools/car/probe-readonly.sh            # 打屏；要看落盘就传个路径
 | 车机蓝牙地址 | 从车机界面/BMW 工具读出真实地址（MGU 的 Linux 侧读不到） | 形如 `AA:BB:CC:DD:EE:FF`；**不能用** `02:00:00:00:00:00`（`build_pairing_qr` 会拒绝） |
 | 连接码 | 定下这次要显示的 6 位数字 | `--pin 123456`（保留前导 0） |
 | 键盘位图可画 | 应用只支持 ASCII 字模 | 状态文案里**不要**出现中文（中文的原因要去日志看） |
-| 离车全绿 | `sh tools/build/isolated.sh`、`node tools/app/run-tests.js`、`install-dryrun`、`app-link-dryrun`、`validate-catalog` | 25066 checks / 678 用例 / 0 失败；应用 280 checks；45 of 45；13/13 |
+| 离车全绿 | `sh tools/build/isolated.sh`、`node tools/app/run-tests.js`、`install-dryrun`、`app-link-dryrun`、`validate-catalog` | 25106 checks / 686 用例 / 0 失败；应用 457 checks；45 of 45；13/13 |
 
 ## 1. 装到车上
 

@@ -55,9 +55,9 @@
 
 ```sh
 # 1) C++ 全套：单元测试 + 协议向量回放（应当 0 失败、0 告警）
-wsl -d Ubuntu-22.04 -- bash -lc 'sh tools/build/isolated.sh'          # 25066 checks / 678 用例 / 316 向量
+wsl -d Ubuntu-22.04 -- bash -lc 'sh tools/build/isolated.sh'          # 25106 checks / 686 用例 / 316 向量
 # 2) 应用套件 + 二维码位图 + 配对状态
-wsl -d Ubuntu-22.04 -- bash -lc 'node tools/app/run-tests.js'          # 280 checks, 0 failures
+wsl -d Ubuntu-22.04 -- bash -lc 'node tools/app/run-tests.js'          # 457 checks, 0 failures
 wsl -d Ubuntu-22.04 -- bash -lc 'node tools/app/check-qr-display.js'   # 14 of 14
 wsl -d Ubuntu-22.04 -- bash -lc 'node tools/app/check-pairing-status.js <身份文件>'   # 7 of 7
 wsl -d Ubuntu-22.04 -- bash -lc 'node tools/app/check-wifi-codes.js'                  # 起网短码三处一致
