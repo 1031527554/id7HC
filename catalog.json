@@ -6,7 +6,7 @@
       "id": "hicar7-recv",
       "kind": "tool",
       "title": "HiCar receiver",
-      "description": "Receives HiCar from a Huawei phone: protocol, media and input for iDrive 7 head units",
+      "description": "Receives HiCar from a Huawei phone: protocol, media and input for iDrive 7 head units (BETA: on-car acceptance not finished yet — see docs/on-car-runbook.md)",
       "version": "0.1.0",
       "artifact": {
         "name": "hicar7-recv@0.1.0.tgz",
@@ -28,7 +28,7 @@
       "id": "hicar7_app",
       "kind": "app",
       "title": "HiCar on iDrive 7",
-      "description": "Connect a Huawei phone, show its screen, take input",
+      "description": "Connect a Huawei phone, show its screen, take input (BETA: on-car acceptance not finished yet; tap-and-hold the top-left corner for 2s to view logs)",
       "version": "0.1.0",
       "artifact": {
         "name": "hicar7_app@0.1.0.tgz",
