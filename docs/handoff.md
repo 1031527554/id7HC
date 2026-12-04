@@ -15,7 +15,7 @@
 |---|---|
 | C++ 单测 | **25066 checks / 678 用例 / 0 失败 / 0 诊断** |
 | 应用套件 | **280 checks / 0 失败**（含中文点阵覆盖用例 ✓）|
-| 文档与代码一致 | 30 checks / 0 失败 |
+| 文档与代码一致 | 29 checks / 0 失败 |
 | 车机上机脚本语法 | 4 个：`probe-readonly` / **`probe-audio-path`** / `preflight-wireless` / `try-connman-tether` |
 | 门禁新增防线 | **产物二进制 = 构建产物（逐字节 cmp）** ✓（12-02 踩过"打进旧二进制" ✗）|
 | 产物 | `dist/hicar7-recv@0.1.0.tgz` **938,205 B** `00260c33…`；`dist/hicar7_app@0.1.0.tgz` **126,723 B** `d119a9b1…`；`catalog` 与产物一致 ✓ |
