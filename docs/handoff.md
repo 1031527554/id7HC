@@ -18,7 +18,7 @@
 | 文档与代码一致 | 29 checks / 0 失败 |
 | 车机上机脚本语法 | 4 个：`probe-readonly` / **`probe-audio-path`** / `preflight-wireless` / `try-connman-tether` |
 | 门禁新增防线 | **产物二进制 = 构建产物（逐字节 cmp）** ✓（12-02 踩过"打进旧二进制" ✗）|
-| 产物 | `dist/hicar7-recv@0.1.0.tgz` **938,205 B** `00260c33…`；`dist/hicar7_app@0.1.0.tgz` **126,723 B** `d119a9b1…`；`catalog` 与产物一致 ✓ |
+| 产物 | `dist/hicar7-recv@0.1.0.tgz` **938,205 B** `00260c33…`；`dist/hicar7_app@0.1.0.tgz` **126,950 B** `f69ff71c…`；`catalog` 与产物一致 ✓ |
 | 上游 | mgu-store / OpenHC **零改动** ✓ |
 
 **12-01 之后新增了什么**（细节见 `docs/porting-notes.md` 台账 **189–195** 行）
@@ -251,7 +251,7 @@ wsl -d Ubuntu-22.04 -- bash -lc 'sh tools/car/preflight-wireless.sh <身份> <�
 | 无线预检 | **33 of 33 OK**（离车侧；车机上 **34 of 34**：机器上有 `connmanctl` 时会多一项"tether 当前状态"）。含四份一致性自检（第 7 节）、"起网失败⇒转有线不空转"（第 8 节）、`--selftest`（第 9 节）、自动重连连接码稳定（第 10 节）、有线筛选只在显式 `--local-ip` 时开（第 11 节）、`fw.sh` 坏端口立刻失败 + 失败会认输（第 12 节）、快照落盘完整 + 对照判据（第 13 节）、**探针含蓝牙线索/装机版本两段 + 试验脚本默认空跑且真跑有 trap 收网**（第 14 节）；各自只占预检里**一行**（括号里的数字是它们**内部**项数）|
 | 起网短码一致性 | **5 checks / 0 failures**（native ↔ 应用 ↔ 文档）|
 | 只读探针 | 语法 OK（含 6b CarPlay 占用节）；非 BMW 环境如实报阻塞 |
-| catalog ↔ 产物 | OK（app **126,723 B**、tool **938,205 B**） |
+| catalog ↔ 产物 | OK（app **126,950 B**、tool **938,205 B**） |
 | 上游 | `mgu-store` **0 改动**、`OpenHC` **0 改动** |
 
 > 本节的数字是**当前基线**。其它文档里"本切片实测 N checks"是**当时的**历史记录，**不要据此判断现状**。

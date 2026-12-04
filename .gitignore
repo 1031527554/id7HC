@@ -23,6 +23,8 @@
 /build/
 /dist/
 *.tgz
+# 发布暂存目录（tools/pack/stage-release.js 生成，用于上传到 GitHub Release）
+/release/
 
 # ── 任何层级的 VCS 目录（上游克隆自带）─────────────────────────────────────────
 .git/

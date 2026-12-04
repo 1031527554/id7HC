@@ -32,8 +32,8 @@
       "version": "0.1.0",
       "artifact": {
         "name": "hicar7_app@0.1.0.tgz",
-        "size": 126723,
-        "sha256": "d119a9b1b4e2448209db0f5e6993e51267b0e2656d41800df55e5bb3954b4dc0",
+        "size": 126950,
+        "sha256": "f69ff71ce2d1d75ec96c0d359ed71c15973e1c35a9459128422d87d3c052b7d5",
         "url": "hicar7_app@0.1.0.tgz"
       },
       "build": "unit",

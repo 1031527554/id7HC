@@ -320,8 +320,11 @@ HiCar7App.prototype.forwardInput = function (input) {
  *   · 原生实现同样把触摸 PDU 的 x,y 原样当坐标发出（src/mgu-store/native/mgu-render/src/touch.c
  *     的 route_pdu → send_finger）。
  *   ⇒ 用"屏幕宽高 × 0.18"这种**相对**区域判定是安全的：它在两种解释下都是左上角区域。
- *   假设（未被实测确证）：屏幕被 placementFor 夹到 2048 以上、或将来不再整屏/scale≠1 时，
- *   logical 与屏幕像素就不再重合，这里的相对区域要改成按 placement 换算。
+ *   ⚠️ 还剩两件**未在真机上确认**的事（2026-12-04 静态核对过代码链：客户端 place() 对未给的字段取
+ *     scale=1/ox=oy=0（lib/mgu_render_client.js:272，文件头也给了同样的规范用法）、PROTOCOL.md 写明
+ *     logical、原生 touch.c 原样转发）：① 真机触摸 PDU 是否确实落在 logical 空间（上车时用"长按左上角
+ *     2 秒能否打开"当判据 ✓）；② 若屏幕被 placementFor 夹到 2048、或将来不再整屏/scale≠1，
+ *     logical 与屏幕像素就不再重合，这里的相对区域要改成按 placement 换算。
  *   （0..1 归一化坐标是**我们发给服务**的 input 那套，不是渲染器给我们的这套。）
  */
 

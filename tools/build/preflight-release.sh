@@ -82,6 +82,9 @@ js_check "起网短码一致" tools/app/check-wifi-codes.js
 # 文档与代码一致：防止"XX 还没做/未移植"这类断言在代码做完之后留在文档里 ✗
 #（本仓库实测清过 20 处 —— 例如"hisight 还没移植"✗ 而 `src/hisight/` 有 19 个文件 ✓）。
 js_check "文档与代码一致（过期断言/基线）" tools/docs/check-doc-consistency.js
+# 行尾：索引里所有被跟踪的文本文件必须 LF（2026-12-04 加入 —— 我用 PowerShell 重写文档时把它们变成了 CRLF，
+# 而 doc-consistency 用 /\r?\n/ 切分**看不见**这个漂移 ✗）。车机脚本经 `ssh "sh -s"` 喂入，CRLF 会真的出问题 ✗。
+js_check "行尾（索引全 LF）" tools/docs/check-line-endings.js
 if "$NODE_BIN" "$HERE/tools/app/check-qr-display.js" > "$TMP/qr.txt" 2>&1; then
   ok "二维码位图（$(tail -1 "$TMP/qr.txt")）"
 else
@@ -132,6 +135,8 @@ fi
 # 发布源形态：artifact.url 必须是我们支持的两种之一（就地文件名 / Release 绝对 URL），
 # 且 Release 形态要指到 github.com 且文件名与 name 一致（2026-12-04 加入）
 js_check "发布源形态（catalog 的 artifact.url）" tools/pack/set-release-urls.js
+# 发布暂存：上传给 GitHub Release 的三个资产与 catalog 的 size/sha256 逐个对齐（2026-12-04 加入）
+js_check "发布暂存（Release 资产与 catalog 对齐）" tools/pack/stage-release.js
 
 printf -- '-- 5) 上车脚本（语法 + 只读预检）\n'
 for s in tools/car/probe-readonly.sh tools/car/probe-audio-path.sh tools/car/preflight-wireless.sh tools/car/try-connman-tether.sh; do
