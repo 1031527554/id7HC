@@ -156,8 +156,21 @@ sh tools/car/probe-readonly.sh            # 打屏；要看落盘就传个路径
 
 ## 1. 装到车上
 
+**装法（2026-12-04 起的主路径：车机 Store 加源）** —— 完整的发布/源说明见 [`publishing.md`](publishing.md)：
+
+1. **先准备身份文件**（仓库外取来）：把 `openhc-identity.json` 放到车机 `/var/opt/hicar7-recv/openhc-identity.json`，
+   `root:root 0600`（**改状态** ⇒ 单独授权；漏了这一步服务起不来，见下面的"假通过"）。
+2. **Store → Sources → Add source**：填 `<owner>/<repo>`（或 `https://github.com/<owner>/<repo>`），
+   出现选单后**选 `Releases`** ⇒ 它会去取 **tag 名为 `catalog` 的 Release** 里的 `catalog.json` 与产物。
+   ⚠️ **不要选"分支"** —— 分支通道按 `mgu-repo.json` 的 `service` 找 `native/hicar7-recv/hicar7-recv`，我们没有那个路径 ✗。
+3. **装之前确认两个前提**（缺了 Store 会直接拒绝）：`mgu-deploy ≥ 0.7.0`（`sh /var/opt/mgu-deploy/mgu-deploy.sh --version`
+   或看 `/var/opt/mgu-deploy/current` 软链；**实车 0.8.36 ✓**）、以及一个提供 **`renderer`** 能力的工具（`mgu-render`，
+   实车 ✓）。应用声明了 `mguNeeds:["renderer"]`。
+4. 装 **tool 组件**（`hicar7-recv`）→ 它会随包跑 `fw.sh` 插入 41000 放行规则并起 systemd 单元；再装**应用**（`hicar7_app`）。
+5. 装完**长按屏幕左上角 2 秒**可看服务日志（内存里最近 256 行，带时间戳）——排障第一站 ✓。
+
 ```sh
-# 车机上（或由 mgu-deploy 完成）
+# 安装后的落位（判据用）
 #   /var/opt/hicar7-recv/openhc-identity.json   root:root 0600
 #   systemd 单元 hicar7-recv.service + hicar7-recv-fw.service（都 WantedBy=oapcontroller.service）
 ```
@@ -165,7 +178,8 @@ sh tools/car/probe-readonly.sh            # 打屏；要看落盘就传个路径
 |---|---|
 | 服务起来了 | `systemctl status hicar7-recv` → `active (running)`；`/run/hicar7-recv/` 下有 `control.sock`、`events.sock` |
 | 端口放行生效 | `nft list chain ip filter input \| head` → 我们那条 `tcp dport 41000 counter accept` 在**链首**，且 `packets` 会随手机连接增长 |
-| 应用装上 | Store 里出现磁贴；应用起来后能连上 `control.sock`（服务摘要里 `ops` 增长） |
+| 应用装上 | Store 里出现磁贴（条目描述里写着 **BETA**）；应用起来后能连上 `control.sock`（服务摘要里 `ops` 增长） |
+| 日志看得见 | 长按左上角 2 秒 → 出现 `BETA LOG n/256` 表头与带 `HH:MM:SS` 的行；看不到 ⇒ 看服务在不在跑 |
 
 **假通过**：只看到 unit `active` 而 `control.sock` 不存在 → 多半是身份文件读失败（看 `journalctl -u hicar7-recv` 第一屏）。
 
