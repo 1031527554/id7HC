@@ -55,6 +55,28 @@ section "④ updater / Store 最近日志（失败原因在这里）"
 run 'journalctl -u mgu-updater -n 40 --no-pager 2>/dev/null | tail -25'
 run 'journalctl -n 200 --no-pager 2>/dev/null | grep -iE "hicar7|renderer|needs a renderer|does not match|source" | tail -20'
 
+section "④b 部署侧证据（**报错带路径时最有用**：mgu-deploy 的日志/状态/快照）"
+run 'ls -la /var/opt/mgu-deploy/ 2>/dev/null | head -20'
+run 'cat /var/opt/mgu-deploy/last-verify.json 2>/dev/null | head -12'
+run 'cat /var/opt/mgu-deploy/state.json 2>/dev/null | head -20'
+run 'ls -lt /var/opt/mgu-deploy/backups 2>/dev/null | head -6'
+run 'ls -1 /var/opt/mgu-deploy/backups/* 2>/dev/null | grep -i hicar7 | head -10'
+run 'journalctl -n 300 --no-pager 2>/dev/null | grep -iE "mgu-deploy|hicar7|is missing|no such file|cannot|denied|ENOENT" | tail -25'
+
+section "④c updater 的源与缓存（下载/缓存路径类报错）"
+run 'cat /var/opt/mgu-updater/sources.json 2>/dev/null'
+run 'ls -la /var/opt/mgu-updater 2>/dev/null | head -15'
+run 'find /var/opt/mgu-updater -iname "*hicar7*" 2>/dev/null | head -10'
+
+section "⑦ 工具与空间（解包/落盘失败会带路径）"
+run 'command -v tar gzip nft systemctl recmgr node'
+run 'tar --version 2>&1 | head -2'
+run 'busybox 2>&1 | head -1'
+run 'df -h /var/opt /tmp / 2>/dev/null'
+run 'ls -la /var/opt/mgu-deploy/inplace /var/opt/mgu-deploy/kept 2>/dev/null | head -20'
+run 'ls -la /var/opt/hicar7-recv 2>/dev/null | head -20'
+run 'cat /var/opt/hicar7-recv/current/component.json 2>/dev/null | head -20'
+
 section "⑤ 我们组件的落位情况"
 run 'ls -la /var/opt/hicar7-recv 2>/dev/null || echo "(没有 /var/opt/hicar7-recv —— 装到一半失败或还没开始)"'
 run 'ls -1 /etc/systemd/system 2>/dev/null | grep -i hicar7 || echo "(没有 hicar7 单元)"'
