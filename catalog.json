@@ -29,12 +29,12 @@
       "kind": "app",
       "title": "HiCar on iDrive 7",
       "description": "Connect a Huawei phone, show its screen, take input (BETA: on-car acceptance not finished yet; tap-and-hold the top-left corner for 2s to view logs)",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "artifact": {
-        "name": "hicar7_app@0.1.0.tgz",
-        "size": 126775,
-        "sha256": "058f916276e8128ecf43392d7644459278bf0eee4d69fa9a6965dda8359e6b59",
-        "url": "https://github.com/1031527554/id7HC/releases/download/catalog/hicar7_app@0.1.0.tgz"
+        "name": "hicar7_app@0.1.1.tgz",
+        "size": 127312,
+        "sha256": "a7a1f90f9ea1f28dd867477cdbf39ff67b2d1cab0c5bfa0adfd4438160d45000",
+        "url": "https://github.com/1031527554/id7HC/releases/download/catalog/hicar7_app@0.1.1.tgz"
       },
       "build": "unit",
       "requires": {

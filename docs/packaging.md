@@ -137,7 +137,14 @@ node tools/pack/check-repo-layout.js
 | 产物 | 形态 | 说明 |
 |---|---|---|
 | `hicar7-recv@0.1.0.tgz` | tool kit（`component.json` + `files/`） | 由 mgu-store 的 `deploy/hu artifact` 打包，非我们自制格式 |
-| `hicar7_app@0.1.0.tgz` | OAP **源码包**（`build: "unit"`） | app 目录原样打包：根上有 `mgu-app.json`、`package/`、`src/`、`lib/` |
+| `hicar7_app@0.1.1.tgz` | OAP **源码包**（`build: "unit"`） | app 目录原样打包：根上有 `mgu-app.json`、`package/`、`src/`、`lib/` |
+
+> ⚠️ **`package/manifest.json` 是硬要求**（2026-12-08 车上实测）：车机 AppManager 装应用时找它，缺了就
+> `No manifest.json found. Abort installation; nothing is installed` ✗ —— 我们此前按"链接器 `unknown: null`"判过
+> "不需要它" ✗（**离车干跑用的是链接器、车上却是 AppManager**，两者要求不同）。接口集合取本平台上同类 app 的
+> 可用基准（`src/idrive-apps` 的 `robertn_waze_cluster`，MIT）：多列的接口在车上不存在时 deploy 会**自动剔除**
+> （`deploy/CHANGELOG.md:270`）⇒ **超集是安全方向** ✓。门禁：`tools/app/check-app-manifest.js` 现在要求
+> "文件在 + `package.json` 的 `files[]` 列了它 + `someipManifest` 指到它 + **覆盖参照 app 的接口集合**" ✓。
 
 `catalog.json`（schema 2）列出两个组件，带 `requires`（app→`hicar7-recv`、tool→`mgu-deploy`）、`mguHmi: ["ID7"]`、app 的 `mguNeeds: ["renderer"]` 与 `build: "unit"`。
 

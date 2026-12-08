@@ -75,7 +75,7 @@ wsl -d Ubuntu-22.04 -- bash -lc 'node tools/build/app-link-dryrun.js'   # 13 of 
 1. **身份文件不用手工放** ✓：它**打进 tool 包**、装机时自动落到 `/var/opt/hicar7-recv/openhc-identity.json`（`0600`）。
    包里那份是**打包时**从仓库外注入的（`HICAR7_IDENTITY`，默认 `~/.config/hicar7/openhc-identity.json`；来源与发布面说明见
    `docs/runbook-mgu.md` §2.2）——**仓库里永远没有它** ✓，车主也不必 `scp`/`chmod` ✓；
-2. tool 包（`hicar7-recv@0.1.0.tgz`）与 app 包（`hicar7_app@0.1.0.tgz`）由 `tools/pack/make-dist.ps1` 产出，
+2. tool 包（`hicar7-recv@0.1.0.tgz`）与 app 包（`hicar7_app@0.1.1.tgz`）由 `tools/pack/make-dist.ps1` 产出，
    `catalog.json` 里的 size/sha256 必须与产物一致（`validate-catalog` 校验）；
 3. **装前确认**（缺了 Store 会直接拒绝 ✗）：`mgu-deploy ≥ 0.7.0`、**`mgu-render ≥ 0.6.29`**
    （应用声明了 `mguNeeds:["renderer"]`，而上游在 **0.6.29** 才加上 `mguProvides: "renderer"` ⇒ **更旧会让应用装不上**）；

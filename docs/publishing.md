@@ -179,7 +179,7 @@ git -C src/<dir> status --porcelain     # 必须是空输出：上游零改动 �
 | 产物 | 文件名 | 字节 | sha256 |
 |---|---|---|---|
 | tool 包 | `hicar7-recv@0.1.0.tgz` | 938608 字节 | `1a93ec88…` |
-| 应用包 | `hicar7_app@0.1.0.tgz` | 126775 字节 | `058f9162…` |
+| 应用包 | `hicar7_app@0.1.1.tgz` | 127312 字节 | `a7a1f90f…` |
 
 ### 5.5 本仓库的实际取值（2026-12-04 起）
 
@@ -287,7 +287,7 @@ Select-String -Path .gitignore -Pattern '^!'      # 期望：没有输出
 - 打包后抽查一次包内容：
 
 ```sh
-tar -tzf dist/hicar7_app@0.1.0.tgz | grep -E 'LICENSE|NOTICE'
+tar -tzf dist/hicar7_app@0.1.1.tgz | grep -E 'LICENSE|NOTICE'
 ```
 
 ### 6.4 文档无死链 + 口径一致

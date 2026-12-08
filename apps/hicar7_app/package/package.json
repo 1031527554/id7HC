@@ -1,6 +1,6 @@
 {
   "name": "hicar7_app",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "HiCar on iDrive 7: connect a Huawei phone, show its screen, take input",
   "private": false,
   "main": "javascript/app.js",
@@ -13,10 +13,12 @@
     "latencyClass": "FOREGROUND",
     "loggingId": "HICR",
     "userLoginRequired": false,
-    "backgroundPriority": 150
+    "backgroundPriority": 150,
+    "someipManifest": "manifest.json"
   },
   "files": [
     "package.json",
+    "manifest.json",
     "rhmiData",
     "javascript",
     "npm-shrinkwrap.json"

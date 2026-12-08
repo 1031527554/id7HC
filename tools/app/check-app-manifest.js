@@ -64,5 +64,43 @@ ok('sdk 每一项都在上游实例里出现过', unknownSdk.length === 0, '多�
 ok('id 与目录名一致（hicar7_app）', ours.id === path.basename(appDir), 'id=' + ours.id);
 ok('version 形如 x.y.z', /^\d+\.\d+\.\d+$/.test(ours.version), 'version=' + ours.version);
 
+/* 8) SOME/IP 清单 `package/manifest.json` —— **2026-12-08 车上实测踩到** ✗→✓
+   车机 AppManager 装应用时找它：缺了就 `No manifest.json found. Abort installation; nothing is installed` ✗
+   （车主照片原文）。我们此前按"链接器 unknown: null"判过"不需要它" ✗ —— 离车干跑用的是链接器、
+   车上却是 AppManager，两者要求不同 ⇒ 这条检查就是防止再漏。
+   接口集合取**本平台上同类 app 的可用基准**（`src/idrive-apps` 的 robertn_waze_cluster，MIT）：
+   多列的接口在车上不存在时 deploy 会自动剔除（`deploy/CHANGELOG.md:270`）⇒ 超集是安全方向 ✓。 */
+const refManifestPath = path.join(root, 'src', 'idrive-apps', 'apps', 'robertn_waze_cluster', 'package', 'manifest.json');
+const manifestPath = path.join(treeDir, 'manifest.json');
+ok('有 package/manifest.json（车机 AppManager 的硬要求）', fs.existsSync(manifestPath), manifestPath.replace(root + path.sep, ''));
+const pkgJson = JSON.parse(fs.readFileSync(path.join(treeDir, 'package.json'), 'utf8'));
+ok('package.json 的 files[] 列了 manifest.json', Array.isArray(pkgJson.files) && pkgJson.files.includes('manifest.json'),
+  'files=' + JSON.stringify(pkgJson.files));
+ok('oapAppSettings.someipManifest 指到 manifest.json（链接器按它读）',
+  pkgJson.oapAppSettings && pkgJson.oapAppSettings.someipManifest === 'manifest.json',
+  'someipManifest=' + (pkgJson.oapAppSettings && pkgJson.oapAppSettings.someipManifest));
+ok('package.json 与 mgu-app.json 的 version 一致', pkgJson.version === ours.version,
+  pkgJson.version + ' vs ' + ours.version);
+if (fs.existsSync(manifestPath)) {
+  let man = null;
+  let parseError = null;
+  try { man = JSON.parse(fs.readFileSync(manifestPath, 'utf8')); } catch (e) { parseError = String(e.message); }
+  ok('manifest.json 可解析', man !== null, parseError || '');
+  if (man) {
+    ok('manifest.json 有 proxies/services 两个对象',
+      man.proxies && typeof man.proxies === 'object' && man.services && typeof man.services === 'object');
+    /* 覆盖参照 app 的接口集合：少一个都可能是"运行期调不通"✗ */
+    if (fs.existsSync(refManifestPath)) {
+      const ref = JSON.parse(fs.readFileSync(refManifestPath, 'utf8'));
+      const missing = Object.keys(ref.proxies || {}).filter((k) => !(man.proxies || {})[k]);
+      const missingSvc = Object.keys(ref.services || {}).filter((k) => !(man.services || {})[k]);
+      ok('proxies 覆盖参照 app 的接口集合', missing.length === 0, '缺：' + missing.join(', '));
+      ok('services 覆盖参照 app 的集合', missingSvc.length === 0, '缺：' + missingSvc.join(', '));
+    } else {
+      ok('参照 app 的 manifest 可读（src/idrive-apps 克隆）', false, '缺少 ' + refManifestPath);
+    }
+  }
+}
+
 console.log('\n' + checks + ' checks, ' + failures + ' failures');
 process.exit(failures === 0 ? 0 : 1);
