@@ -17,6 +17,7 @@ const net = require('net');
 const os = require('os');
 const path = require('path');
 const cp = require('child_process');
+const { spawnService } = require('./spawn-service');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const BIN = process.argv[2] || path.join(ROOT, 'native', 'hicar7-recv', 'build', 'hicar7-recv');
@@ -52,7 +53,7 @@ fs.writeFileSync(identity, JSON.stringify({
 }, null, 2));
 
 console.log('==== unix socket 回归: ' + dir);
-const child = cp.spawn(BIN, [
+const child = spawnService(BIN, [
     '--serve', '--identity', identity, '--trust', trust,
     '--control', control, '--events', events, '--port', '41001',
     '--summary-json', summary

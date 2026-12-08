@@ -11,15 +11,21 @@
 
 > ⚠️ **判据更正（2026-12-04 实测）**：**不要用 `ping <车机IP>` 判断"接上没有"** ✗ —— 本车 nft 的 `icmp accept` 只给 `vlan73`/`wlan_bridge`，**`socnet0`（169.254.x）上 ping 本来就不会通**；实测 **`ping` 4/4 超时、但 `TCP 22` 通**（`arp` 里车机 MAC `<车机MAC>` **Reachable**）⇒ 正确判据是 **TCP 22 可达**（或直接 `ssh` 一次）。
 
-> 🚨 **2026-12-08 车上实测：装应用失败 → 已定位并修** ✗→✓：Store 报
-> `the app manager could not install hicar7_app 0.1.0: **No manifest.json found**. Abort installation; nothing is installed`
-> —— 失败的是**应用**（不是 tool ✗）。根因：车机 AppManager 要求 app 树里有 **`package/manifest.json`**（真应用都有；
-> `oap_link.js:853-865` 按 `oapAppSettings.someipManifest` 读它），而我们**只有** `package.json`/`rhmiData` ✗。
+> 🚨 **2026-12-08 车上实测：两个组件都失败过 → 都已定位并修** ✗→✓
+> **(1) tool `hicar7-recv`**：check 报 `…/current/hicar7-recv: not found` —— 真因是二进制 **`.interp` 写死
+> `/lib64/ld-linux-x86-64.so.2`，而车机只有 `/lib/ld-linux-x86-64.so.2`**（m0 实测；Yocto 系布局）⇒ 内核找不到
+> 加载器就 ENOENT，shell 报 `not found` ✗（**不是**权限、**不是**文件缺失）。修：构建默认
+> `-Wl,--dynamic-linker,/lib/ld-linux-x86-64.so.2` ✓、`check.sh` 改成**自证式**（打印 rc 与"它要哪个加载器"✓）、
+> `tools/target-build/verify-elf.sh` 现在**断言**解释器（以前只打印 ✗）、tool 升 **0.1.1**。
+> **(2) app `hicar7_app`**：报 `the app manager could not install hicar7_app 0.1.0: **No manifest.json found**.
+> Abort installation; nothing is installed` —— 真因是缺 **`package/manifest.json`**（车机 AppManager 的硬要求；
+> 真应用都有、`oap_link.js:853-865` 按 `oapAppSettings.someipManifest` 读它），而我们**只有** `package.json`/`rhmiData` ✗。
 > **当年的误判记档**：第 44 轮按"链接器 `unknown: null`"判过"不需要它" —— **离车干跑用的是链接器、车上却是 AppManager** ✗
 > （教训：**干跑覆盖谁，就只能证明谁**）。修法：镜像同类 app 的可用基准（`robertn_waze_cluster`，MIT；多列的接口在车上
-> 不存在时 deploy 会**自动剔除** ⇒ 超集安全 ✓）+ `files[]`/`someipManifest` 声明 + **版本升 0.1.1**（避免命中 Store 缓存）✓；
-> 门禁 `check-app-manifest.js` 13→**21 checks**（含"覆盖参照 app 的接口集合"）✓ ⇒ 再漏就红。**请重装一次**：Store 里刷新源
-> → 装 **hicar7_app 0.1.1** ✓（tool `hicar7-recv 0.1.0` 不变）。仍失败就把 `tools/car/diagnose-install.sh` 的输出贴回来 ✓。
+> 不存在时 deploy 会**自动剔除** ⇒ 超集安全 ✓）+ `files[]`/`someipManifest` 声明 + app 升 **0.1.1**；
+> 门禁 `check-app-manifest.js` 13→**21 checks**（含"覆盖参照 app 的接口集合"）✓。
+> ⇒ **请重装**：Store 里**刷新源** → 装 **tool `hicar7-recv` 0.1.1 → app `hicar7_app` 0.1.1**（app 的 `requires`
+> 已升到 `hicar7-recv 0.1.1`）。再失败就贴 `tools/car/diagnose-install.sh` 的输出（§8 直接给"能不能跑起来"的判据 ✓）。
 
 **基线（`sh tools/build/preflight-release.sh` 一键复现 ✓）**
 
@@ -30,7 +36,7 @@
 | 文档与代码一致 | 29 checks / 0 失败 |
 | 车机上机脚本语法 | 4 个：`probe-readonly` / **`probe-audio-path`** / `preflight-wireless` / `try-connman-tether` |
 | 门禁新增防线 | **产物二进制 = 构建产物（逐字节 cmp）** ✓（12-02 踩过"打进旧二进制" ✗）|
-| 产物 | `dist/hicar7-recv@0.1.0.tgz` **938,608 B** `1a93ec88…`；`dist/hicar7_app@0.1.1.tgz` **127,312 B** `a7a1f90f…`；`catalog` 与产物一致 ✓ |
+| 产物 | `dist/hicar7-recv@0.1.1.tgz` **939,863 B** `6cc7c342…`；`dist/hicar7_app@0.1.1.tgz` **127,312 B** `a7a1f90f…`；`catalog` 与产物一致 ✓ |
 | 上游 | mgu-store / OpenHC **零改动** ✓ |
 
 **12-01 之后新增了什么**（细节见 `docs/porting-notes.md` 台账 **189–195** 行）
@@ -263,7 +269,7 @@ wsl -d Ubuntu-22.04 -- bash -lc 'sh tools/car/preflight-wireless.sh <身份> <�
 | 无线预检 | **33 of 33 OK**（离车侧；车机上 **34 of 34**：机器上有 `connmanctl` 时会多一项"tether 当前状态"）。含四份一致性自检（第 7 节）、"起网失败⇒转有线不空转"（第 8 节）、`--selftest`（第 9 节）、自动重连连接码稳定（第 10 节）、有线筛选只在显式 `--local-ip` 时开（第 11 节）、`fw.sh` 坏端口立刻失败 + 失败会认输（第 12 节）、快照落盘完整 + 对照判据（第 13 节）、**探针含蓝牙线索/装机版本两段 + 试验脚本默认空跑且真跑有 trap 收网**（第 14 节）；各自只占预检里**一行**（括号里的数字是它们**内部**项数）|
 | 起网短码一致性 | **5 checks / 0 failures**（native ↔ 应用 ↔ 文档）|
 | 只读探针 | 语法 OK（含 6b CarPlay 占用节）；非 BMW 环境如实报阻塞 |
-| catalog ↔ 产物 | OK（app **127,312 B**、tool **938,608 B**） |
+| catalog ↔ 产物 | OK（app **127,312 B**、tool **939,863 B**） |
 | 上游 | `mgu-store` **0 改动**、`OpenHC` **0 改动** |
 
 > 本节的数字是**当前基线**。其它文档里"本切片实测 N checks"是**当时的**历史记录，**不要据此判断现状**。

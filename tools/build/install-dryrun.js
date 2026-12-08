@@ -23,7 +23,22 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const STORE = path.join(ROOT, 'src', 'mgu-store');
 const INSTALLER = path.join(STORE, 'deploy', 'unit', 'mgu-deploy.js');
 const FAKES = path.join(STORE, 'deploy', 'test');
-const ARTIFACT = process.argv[2] || path.join(ROOT, 'dist', 'hicar7-recv@0.1.0.tgz');
+const ARTIFACT = process.argv[2] || findArtifact();
+
+/* 按 **glob 发现**产物，而不是把版本号写死 —— 2026-12-08 踩到 ✗：我把 tool 升到 0.1.1 之后，
+   这里还写着 `hicar7-recv@0.1.0.tgz`，干跑直接抛"缺少产物"，而产物其实好端端在 dist/ 里 ✗。
+   顺带**拒绝多份**：`dist/` 里留旧包时会在这里炸出来（本轮也真踩到过：validate-catalog 先抓了它 ✓）。 */
+function findArtifact() {
+    const distDir = path.join(ROOT, 'dist');
+    const matches = fs.existsSync(distDir)
+        ? fs.readdirSync(distDir).filter((n) => /^hicar7-recv@.*\.tgz$/.test(n)).sort()
+        : [];
+    if (matches.length === 1) return path.join(distDir, matches[0]);
+    if (matches.length === 0) {
+        throw new Error('dist/ 里没有 hicar7-recv@*.tgz（先跑 tools/pack/make-dist.ps1），也可以直接传产物路径当第一个参数');
+    }
+    throw new Error('dist/ 里有多个 hicar7-recv 产物（' + matches.join(', ') + '）—— 删掉旧的，或把要测的那个当第一个参数');
+}
 
 let checks = 0;
 let failed = 0;

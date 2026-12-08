@@ -35,6 +35,22 @@ bad()  { printf 'FAIL %s\n' "$1"; fails=$((fails + 1)); }
 }
 [ -x "$BIN" ] || { bad "服务二进制不存在或不可执行：$BIN"; rm -rf "$TMP"; exit 1; }
 
+# 解释器兼容（2026-12-08）：服务二进制的 `.interp` 是**车机上存在的** `/lib/ld-linux-x86-64.so.2`
+# （车机是 Yocto 系布局，实测只有这条 ✓），而**离车机**（WSL/Ubuntu）通常只有 `/lib64/...` ✗
+# ⇒ 本机直接跑会 "not found"。这里不改任何调用点：跑不通时把 `BIN` 换成一个**包装脚本**，
+# 用本机加载器跑**同一份字节** ✓；**车机上第一条就通过，绝不走这里** ✓。
+if ! "$BIN" --version >/dev/null 2>&1; then
+  for ld in /lib64/ld-linux-x86-64.so.2 /lib/x86_64-linux-gnu/ld-linux-x86-64.so.2; do
+    if [ -x "$ld" ] && "$ld" "$BIN" --version >/dev/null 2>&1; then
+      printf '#!/bin/sh\nexec %s "%s" "$@"\n' "$ld" "$BIN" > "$TMP/hicar7-recv-run"
+      chmod +x "$TMP/hicar7-recv-run"
+      echo "note 本机没有车机那个加载器路径：改用 $ld 跑同一份字节（车机上不会走这里）"
+      BIN="$TMP/hicar7-recv-run"
+      break
+    fi
+  done
+fi
+
 # ── 1) 缺 --wifi-ssid：必须**明确说明并退回有线**（不编网络、不静默，也不致命）
 #     为什么不是"致命拒绝"：车上的单元默认就是 `--wireless` + 空参数，致命会让 Restart=always **无限重启** ✗
 #     （第 118 轮修的就是这个）；同时要求 **不许** 悄无声息地进了无线起网分支。

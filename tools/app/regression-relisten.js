@@ -16,6 +16,7 @@ const net = require('net');
 const os = require('os');
 const path = require('path');
 const cp = require('child_process');
+const { spawnService } = require('./spawn-service');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const BIN = process.argv[2] || path.join(ROOT, 'native', 'hicar7-recv', 'build', 'hicar7-recv');
@@ -47,7 +48,7 @@ fs.writeFileSync(identity, JSON.stringify({
     authService: { packageName: 'example.package', serviceType: 'EXAMPLE', envelopeVersion: 'example' }
 }, null, 2));
 
-const child = cp.spawn(BIN, [
+const child = spawnService(BIN, [
     '--serve', '--relisten', '--identity', identity, '--trust', path.join(dir, 'trust.bin'),
     '--control', control, '--events', events, '--port', '41002', '--summary-json', summary
 ], { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -217,7 +218,7 @@ async function runOneSession(label, seqBase) {
        离车开发机**没有 libasound** ⇒ 期望 `mic: unavailable` 且**没有** mic_* 计数 ✓（确定性 ✓）。
        —— 这正是"声明与能力一致"的一半：打不开就**不声明**、只报告 ✓（见 docs/audio.md §16.1）。 */
     const micSummary = path.join(dir, 'mic-summary.json');
-    const micChild = cp.spawn(BIN, [
+    const micChild = spawnService(BIN, [
         '--serve', '--relisten', '--identity', identity, '--trust', path.join(dir, 'trust2.bin'),
         '--control', path.join(dir, 'mic-control.sock'), '--events', path.join(dir, 'mic-events.sock'),
         '--port', '41003', '--summary-json', micSummary, '--mic'

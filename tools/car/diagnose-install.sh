@@ -77,6 +77,13 @@ run 'ls -la /var/opt/mgu-deploy/inplace /var/opt/mgu-deploy/kept 2>/dev/null | h
 run 'ls -la /var/opt/hicar7-recv 2>/dev/null | head -20'
 run 'cat /var/opt/hicar7-recv/current/component.json 2>/dev/null | head -20'
 
+section "⑧ 二进制能不能真的跑起来（not found 的头号原因：**加载器路径**）"
+run 'ls -l /lib/ld-linux-x86-64.so.2 /lib64/ld-linux-x86-64.so.2 2>&1'
+run 'ls -l /var/opt/hicar7-recv/current/ 2>/dev/null'
+run 'head -c 4096 /var/opt/hicar7-recv/current/hicar7-recv 2>/dev/null | tr -d "\000" | grep -o "/lib[A-Za-z0-9._/-]*ld[A-Za-z0-9._-]*" | head -1'
+run '/var/opt/hicar7-recv/current/hicar7-recv --selftest; echo "rc=$?"'
+run 'cat /var/opt/hicar7-recv/current/check.sh 2>/dev/null | sed -n "1,12p"'
+
 section "⑤ 我们组件的落位情况"
 run 'ls -la /var/opt/hicar7-recv 2>/dev/null || echo "(没有 /var/opt/hicar7-recv —— 装到一半失败或还没开始)"'
 run 'ls -1 /etc/systemd/system 2>/dev/null | grep -i hicar7 || echo "(没有 hicar7 单元)"'

@@ -138,7 +138,7 @@ git -C src/<dir> status --porcelain     # 必须是空输出：上游零改动 �
 
 - GitHub Release 资产：
   `https://github.com/<owner>/<repo>/releases/download/catalog/catalog.json`
-  ⇒ 产物自动解析为 `…/releases/download/catalog/hicar7-recv@0.1.0.tgz` ✓
+  ⇒ 产物自动解析为 `…/releases/download/catalog/hicar7-recv@0.1.1.tgz` ✓
 - 任意 HTTPS 静态主机：把 `dist/`（`catalog.json` + 两个 `.tgz` **并排**）原样放上去，
   源填 `https://<host>/<路径>/catalog.json` ✓
 
@@ -178,7 +178,7 @@ git -C src/<dir> status --porcelain     # 必须是空输出：上游零改动 �
 
 | 产物 | 文件名 | 字节 | sha256 |
 |---|---|---|---|
-| tool 包 | `hicar7-recv@0.1.0.tgz` | 938608 字节 | `1a93ec88…` |
+| tool 包 | `hicar7-recv@0.1.1.tgz` | 939863 字节 | `6cc7c342…` |
 | 应用包 | `hicar7_app@0.1.1.tgz` | 127312 字节 | `a7a1f90f…` |
 
 ### 5.5 本仓库的实际取值（2026-12-04 起）
@@ -249,7 +249,7 @@ Get-ChildItem -Recurse -File |
 #    · tools/ 里那几个脚本已改成**相对推导 / `$HOME` + 通配**（2026-12-04 修完，① 现在应为 0 命中）✓
 ```
 
-> **发布面里有一处"故意带出去"的东西** ✓：`hicar7-recv@0.1.0.tgz` **内含身份文件 `openhc-identity.json`**
+> **发布面里有一处"故意带出去"的东西** ✓：`hicar7-recv@0.1.1.tgz` **内含身份文件 `openhc-identity.json`**
 > （装机后自动落到 `/var/opt/hicar7-recv/openhc-identity.json`，`0600`）。它**不在仓库里** —— 是打包时从仓库外
 > **暂存**进组件目录、打完立刻删掉（`tools/pack/make-dist.ps1`），而且它取自**公开的 OpenHC APK**
 > ⇒ **不构成新增泄露** ✓；若不想让它随公开包走，就别把含身份的 tool 包传到公开 Release（改为私下交付）✓。

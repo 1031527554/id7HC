@@ -123,6 +123,33 @@ Thread 1 "hicar7-probe-gc" received signal SIGSEGV, Segmentation fault.
 
 ## 4. 运行时验证：在与车机同版本的 glibc 2.27 上真的跑起来
 
+### 4.0 **解释器（动态加载器）路径必须是车机有的那条** —— 2026-12-08 车上实测踩到 ✗→✓
+
+第一次把二进制装上车时，装机程序的 check 报：
+
+```
+/var/opt/hicar7-recv/current/check.sh: exec: line 13:
+已安装 /var/opt/hicar7-recv/current/hicar7-recv: not found          ← 真因是最后那段 "not found"
+```
+
+**`not found` 不是权限问题、也不是文件缺失**，而是 **ELF 解释器不存在**：Linux 内核按 `.interp` 里的
+**绝对路径**去找加载器，找不到就直接 ENOENT，shell 于是报 `not found` ✗。Zig 的 `x86_64-linux-gnu` 目标默认
+写 **`/lib64/ld-linux-x86-64.so.2`**（Debian/Ubuntu 布局），而**车机是 Yocto 系**，实测只有：
+
+```
+$ ls -l /lib/ld-linux-x86-64.so.2            # m0 探测原始输出（2026-11-27）
+lrwxrwxrwx 1 root root 10 Aug 18 2023 /lib/ld-linux-x86-64.so.2 -> ld-2.27.so
+```
+
+⇒ 约定：**装机产物（`hicar7-recv`）必须用 `-Wl,--dynamic-linker,/lib/ld-linux-x86-64.so.2`**
+（`build-service-zig.sh` 默认已是它，可用 `DYNAMIC_LINKER=…` 覆盖 ✓）；离车的测试二进制（`hicar7_tests`）
+留在默认（本机可执行 ✓）。**两道机械守卫**：`tools/target-build/verify-elf.sh` 现在会**断言**这件事（不是只打印 ✗）；
+`native/hicar7-recv/check.sh` 在跑不起来时会**自证**（打印 rc、以及从 ELF 里抠出的"它要哪个加载器" ✓）。
+
+> 复现与对照：本机（WSL）只有 `/lib64/…`，所以**同一份字节**在本机也报 `not found` —— 这正是可复现的对照 ✓。
+> 另外 `[ ! -x … ]`/`if cmd; then …; fi; rc=$?` 这类写法要小心：**条件为假且无 else 时 if 语句返回 0** ✗
+> （2026-12-08 我自己的诊断脚本就因此把"跑不起来"误报成 rc=0 ✗），必须在 `else` 分支里取 `$?` ✓。
+
 不只看符号表，而是把产物放进 `ubuntu:18.04`（glibc 2.27）里执行：
 
 | 产物 | 运行输出 |

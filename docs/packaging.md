@@ -33,7 +33,7 @@ node deploy/hu artifact C:\...\hicar-id7\native\hicar7-recv --out C:\...\hicar-i
 原始输出：
 
 ```
-C:\Users\<本机用户目录>\Documents\deepseek-harness\default-workspace\hicar-id7\tools\pack\out\hicar7-recv@0.1.0.tgz
+C:\Users\<本机用户目录>\Documents\deepseek-harness\default-workspace\hicar-id7\tools\pack\out\hicar7-recv@0.1.1.tgz
 97bfbe69d2ca8b88489b7c80dca9325055eb9e2fa7ecf729c3accf163070af71
 ```
 
@@ -48,7 +48,7 @@ C:\Users\<本机用户目录>\Documents\deepseek-harness\default-workspace\hicar
 服务二进制自身的证据（`build-service-zig.sh` 打印）：
 
 ```
-hicar7-recv 0.1.0
+hicar7-recv 0.1.1
 selftest: ok (0.1.0)
 size_human: 220K
 MAX_GLIBC=GLIBC_2.16
@@ -136,7 +136,7 @@ node tools/pack/check-repo-layout.js
 
 | 产物 | 形态 | 说明 |
 |---|---|---|
-| `hicar7-recv@0.1.0.tgz` | tool kit（`component.json` + `files/`） | 由 mgu-store 的 `deploy/hu artifact` 打包，非我们自制格式 |
+| `hicar7-recv@0.1.1.tgz` | tool kit（`component.json` + `files/`） | 由 mgu-store 的 `deploy/hu artifact` 打包，非我们自制格式 |
 | `hicar7_app@0.1.1.tgz` | OAP **源码包**（`build: "unit"`） | app 目录原样打包：根上有 `mgu-app.json`、`package/`、`src/`、`lib/` |
 
 > ⚠️ **`package/manifest.json` 是硬要求**（2026-12-08 车上实测）：车机 AppManager 装应用时找它，缺了就
@@ -152,7 +152,7 @@ node tools/pack/check-repo-layout.js
 
 ```
 catalog ok: schema 2, 2 component(s)
-  ok hicar7-recv 0.1.0  kind=tool  hmi=["ID7"]  requires={"mgu-deploy":"0.7.0"}  size=233877
+  ok hicar7-recv 0.1.1  kind=tool  hmi=["ID7"]  requires={"mgu-deploy":"0.7.0"}  size=233877
   ok hicar7_app  0.1.0  kind=app   hmi=["ID7"]  requires={"hicar7-recv":"0.1.0"}  build=unit  needs=["renderer"]  size=23738
 catalog 与产物一致：OK
 ```
@@ -170,7 +170,7 @@ catalog 校验只证明"哈希对得上"，证明不了"它装得上、也卸得
 时它对着普通目录干活，不挂载、不真调 systemctl）。
 
 ```powershell
-node tools\build\install-dryrun.js              # 默认用 dist\hicar7-recv@0.1.0.tgz
+node tools\build\install-dryrun.js              # 默认用 dist\hicar7-recv@0.1.1.tgz
 ```
 
 **实测（Linux/WSL）**：`47 of 47 checks ok`。其中 unit 的 enable 目标是 **`oapcontroller.service`**（iDrive 7 的约定：我们的工具服务挂在应用控制器上，见 mgu-deploy 对自己 mgu-renderd.service 的描述——"enabled for oapcontroller.service"）；挂 `multi-user.target` 会让服务与应用控制器的启动次序脱钩，车上表现为"应用在跑、服务还没起来" —— `install` 退出码 0、三个文件按声明落位且**执行位正确**、

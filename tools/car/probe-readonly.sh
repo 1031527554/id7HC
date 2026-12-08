@@ -311,6 +311,20 @@ else
   warn "没找到 $renderer_json —— 无法判断 renderer 能力（应用可能装不上；先确认车机上有 mgu-render）"
 fi
 
+# ── 动态加载器：我们二进制的 `.interp` 写的是 **/lib/ld-linux-x86-64.so.2**
+#    （2026-12-08 车上实测：装 tool 时 check 报 `…/hicar7-recv: not found`，真因是内核找不到解释器 ✗；
+#      车机只有 /lib/…（Yocto 系），没有 Debian 布局的 /lib64/… ⇒ 构建已改成用 /lib/… ✓，见 docs/target-build.md §4.0）
+if [ -e /lib/ld-linux-x86-64.so.2 ]; then
+  ok "有 /lib/ld-linux-x86-64.so.2（$(ls -l /lib/ld-linux-x86-64.so.2 2>/dev/null | sed 's/.*-> //')）⇒ 我们的二进制能跑 ✓"
+else
+  bad "没有 /lib/ld-linux-x86-64.so.2 ⇒ 我们的二进制会在 check 阶段报 not found ✗（先确认车机加载器在哪条路径）"
+fi
+if [ -e /lib64/ld-linux-x86-64.so.2 ]; then
+  say "    顺带：/lib64/ld-linux-x86-64.so.2 也存在（两种路径都能用 ✓）"
+else
+  say "    顺带：/lib64/ld-linux-x86-64.so.2 不存在 —— 这正是最初装 tool 失败的原因 ✓（构建已改用 /lib/…）"
+fi
+
 found_deploy=0
 for f in /var/opt/mgu-deploy/package.json /usr/lib/node_modules/mgu-deploy/package.json \
          /usr/local/lib/node_modules/mgu-deploy/package.json; do

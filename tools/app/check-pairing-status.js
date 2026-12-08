@@ -8,7 +8,7 @@ const net = require('net');
 const os = require('os');
 const path = require('path');
 const fs = require('fs');
-const { spawn } = require('child_process');
+const { spawnService } = require('./spawn-service');
 
 const identityPath = process.argv[2];
 const bare = process.argv.includes('--no-pin');
@@ -30,7 +30,7 @@ const args = ['--serve', '--relisten', '--port', '41000', '--identity', identity
 if (!bare) {
   args.push('--pin', '123456', '--bluetooth', 'AA:BB:CC:DD:EE:FF');
 }
-const child = spawn(binary, args, { cwd: repo, stdio: ['ignore', 'pipe', 'pipe'] });
+const child = spawnService(binary, args, { cwd: repo, stdio: ['ignore', 'pipe', 'pipe'] });
 let stderr = '';
 child.stderr.on('data', (d) => { stderr += String(d); });
 

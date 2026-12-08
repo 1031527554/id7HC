@@ -19,6 +19,7 @@ const net = require('net');
 const os = require('os');
 const path = require('path');
 const cp = require('child_process');
+const { spawnService } = require('./spawn-service');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const BIN = process.argv[2] || path.join(ROOT, 'native', 'hicar7-recv', 'build', 'hicar7-recv');
@@ -48,7 +49,7 @@ fs.writeFileSync(identity, JSON.stringify({
   authService: { packageName: 'example.package', serviceType: 'EXAMPLE', envelopeVersion: 'example' }
 }, null, 2));
 
-const child = cp.spawn(BIN, [
+const child = spawnService(BIN, [
   '--serve', '--identity', identity, '--trust', path.join(dir, 'trust.bin'),
   '--control', control, '--events', events, '--port', '41004'
 ], { stdio: ['ignore', 'pipe', 'pipe'] });
