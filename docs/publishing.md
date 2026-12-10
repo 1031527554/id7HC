@@ -229,6 +229,30 @@ node tools/pack/verify-store-source.js      # 判据 = 退出码；预期 "10 ch
 （绝对地址）下载每个产物，核对 **HTTP 200 + size + sha256**。**只用公开 URL、不带任何凭据** ✓。
 （本仓库 2026-12-04 实测：**10/10**，另有一份更细的 PowerShell 版在发布当时跑出 **15/15**。）
 
+**2026-12-10 重新发布 0.1.2 的实测记录**（判据 = 退出码，输出原样）：
+
+```
+ok   catalog 有组件
+ok   catalog 是 Release 绝对地址形态（GitHub 源 + Store 里选 Releases 的前提）
+ok   公开的 catalog.json 可下载（HTTP 200）
+ok   公开 catalog 与本地逐字节一致（sha256）
+ok   hicar7-recv 产物公开可下载（HTTP 200） / size 一致 / sha256 一致
+ok   hicar7_app  产物公开可下载（HTTP 200） / size 一致 / sha256 一致
+verify-store-source: 10 checks, 0 failures
+```
+
+**换资产的实际顺序**（**顺序有讲究**：catalog 里 `artifact.url` 带**版本号**，所以"先传新产物、后换 catalog、
+最后删旧资产"这个窗口内 Store 拉到的是**仍然自洽**的旧一组 ✓；反过来先换 catalog 就会指向还不存在的资产 ✗）：
+
+1. 传 `hicar7-recv@0.1.2.tgz`、`hicar7_app@0.1.2.tgz`（`POST /releases/<id>/assets?name=…`）；
+2. 删掉旧的 `catalog.json` 资产 → 传新的同名资产（**同名资产不能覆盖，只能先删后传** ✓）；
+3. 删掉 `@0.1.1` 的两个旧资产；
+4. `PATCH /releases/<id>` 更新说明（`name` / `body`）。
+
+> **凭据怎么给**：以上四步都需要一个**带 `repo` 作用域**的令牌（本机已登记的那份作用域是 `gist, repo, workflow` ✓）。
+> 把它放进 curl 的临时配置文件（`chmod 600`）、**不要**出现在命令行里（会进 shell 历史与 `ps` ✗），用完即删；
+> 也不要把它写进本仓库（`.gitignore` 里没有、也不该有这种文件的位置 ✓）。
+
 ## 6. 发布前自检清单
 
 逐条都要**有原始输出**，不能只看"我记得改过了"。
