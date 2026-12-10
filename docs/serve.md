@@ -6,13 +6,13 @@
 ## 1. 一条命令跑起来
 
 ```sh
-# 车上：身份文件由安装者放到工具私有目录（不进仓库）
-/var/opt/hicar7-recv/current/hicar7-recv --serve --identity /var/opt/hicar7-recv/openhc-identity.json \
+# 车上：身份文件随包安装进 current/ 下（不进仓库；根目录只有 current 这个软链）
+/var/opt/hicar7-recv/current/hicar7-recv --serve --identity /var/opt/hicar7-recv/current/openhc-identity.json \
     --port 41000 --capture /tmp/hicar7-capture.h264
 ```
 选项：`--identity`、`--trust`（信任库，默认 `/var/opt/hicar7-recv/trust.bin`）、`--control`/`--events`（默认 `/run/hicar7-recv/{control,events}.sock`，与 `mgu-repo.json` 的 `runtimeDirectory=hicar7-recv` 对应）、`--capture`（访问单元落盘）、**`--frames`（帧文件，默认 `/dev/shm/mgu-video-hicar7`；只有注入解码器后才会真的写）**、`--ip`、`--port`（**手机要连的车机控制端口，必须 1..65535**）、`--bluetooth`、`--pin`、`--video <w> <h> <fps>`、**`--relisten`（车机常驻：一次会话结束后不重启进程，直接回到监听等下一台手机；systemd unit 用它）**、`--socket-mode <八进制>`（unix socket 权限，默认 666）、`--summary-json <path>`（结束时写计数器 JSON）。
 
-启动失败会给出明确原因与退出码 3（例如身份文件不合法、控制端口非法）——不会只留一行日志。
+启动失败会给出明确原因（例如身份文件**读不到 = 退出码 2**、控制端口非法/身份内容不合法 = 异常退出）——不会只留一行日志。
 
 ## 2. 它把什么接了起来
 

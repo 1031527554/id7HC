@@ -7,12 +7,12 @@
       "kind": "tool",
       "title": "HiCar receiver",
       "description": "Receives HiCar from a Huawei phone: protocol, media and input for iDrive 7 head units (BETA: on-car acceptance not finished yet — see docs/on-car-runbook.md)",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "artifact": {
-        "name": "hicar7-recv@0.1.1.tgz",
-        "size": 939863,
-        "sha256": "6cc7c342b4125d39132cc3c4560e75de39dc036f580a36bc4e18d8396d607d36",
-        "url": "https://github.com/1031527554/id7HC/releases/download/catalog/hicar7-recv@0.1.1.tgz"
+        "name": "hicar7-recv@0.1.2.tgz",
+        "size": 940775,
+        "sha256": "2ef7458e8cbb008d3fb12e2275f1eefc2c26486ef30f03ef70283323b2e74e2e",
+        "url": "https://github.com/1031527554/id7HC/releases/download/catalog/hicar7-recv@0.1.2.tgz"
       },
       "requires": {
         "mgu-deploy": "0.7.0"
@@ -29,16 +29,16 @@
       "kind": "app",
       "title": "HiCar on iDrive 7",
       "description": "Connect a Huawei phone, show its screen, take input (BETA: on-car acceptance not finished yet; tap-and-hold the top-left corner for 2s to view logs)",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "artifact": {
-        "name": "hicar7_app@0.1.1.tgz",
-        "size": 127312,
-        "sha256": "a7a1f90f9ea1f28dd867477cdbf39ff67b2d1cab0c5bfa0adfd4438160d45000",
-        "url": "https://github.com/1031527554/id7HC/releases/download/catalog/hicar7_app@0.1.1.tgz"
+        "name": "hicar7_app@0.1.2.tgz",
+        "size": 127718,
+        "sha256": "9599c06ba6b9ee2703abb347a9befad49a63af4a1327180205cc47377ebf3581",
+        "url": "https://github.com/1031527554/id7HC/releases/download/catalog/hicar7_app@0.1.2.tgz"
       },
       "build": "unit",
       "requires": {
-        "hicar7-recv": "0.1.1"
+        "hicar7-recv": "0.1.2"
       },
       "mguNeeds": [
         "renderer"

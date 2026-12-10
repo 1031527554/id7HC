@@ -7,15 +7,16 @@
 
 ## 0. 一句话状态
 
-离车侧**协议/通路/打包/验证四层都已完备**，并有三条"**让真正的消费者跑一遍**"的验证链；三处需要车机实测结论的适配器（硬解、无线/BLE 平台 I/O、音频路由）**接缝已就位、代码未落**——它们等的是 M0 探测结果，不是更多设计。
+离车侧**协议/通路/打包/验证四层都已完备**，并有三条"**让真正的消费者跑一遍**"的验证链；三处需要车机实测结论的部分（B 帧/场编码等 H.264 特例、无线起网的真实网卡取值、音频三通道实写）**代码已落、用例已守，只等上车实测** ✓（2026-12-10 更正：本条以前写"三处适配器…代码未落" ✗ —— 那早已过期）。
 
 ## 1. 怎么复验（全部命令）
 
 | 检查 | 命令 | 期望 |
 |---|---|---|
 | C++ 单元测试 + 向量 | `wsl -d Ubuntu-22.04 -- bash -lc 'EXCLUDE="" TEST_EXCLUDE="" sh /mnt/c/.../tools/build/isolated.sh'` | `25106 checks, 0 failures, 686 cases`；`316` 向量；0 告警；`MAX_GLIBC=2.25` |
-| 装机干跑（上游装机程序） | `node tools/build/install-dryrun.js`（Linux/WSL） | `47 of 47 checks ok` |
+| 装机干跑（上游装机程序） | `node tools/build/install-dryrun.js`（Linux/WSL） | 全绿（2026-12-10 起还含"**单元引用的每条 `/var/opt/…` 路径都在落位树里**"） |
 | 应用构建（上游 OAP 链接器） | `node tools/build/app-link-dryrun.js` | `13 of 13 checks ok` |
+| 应用清单（与上游实例对照） | `node tools/app/check-app-manifest.js` | `29 checks, 0 failures`（12-10：21→29，加了 `permissions.json` 与四处版本一致） |
 | 服务端到端（TCP 基线） | `powershell -File tools/build/regression-serve.ps1` | 与 `tools/build/serve-baseline.json` **完全一致** |
 | 真实传输（unix socket） | `node tools/app/regression-unix.js` | `8 of 8 checks ok` |
 | 常驻/会话（`--relisten`） | `node tools/app/regression-relisten.js` | `30 of 30 checks ok` |
@@ -34,14 +35,14 @@
 
 | 范围 | 证据 |
 |---|---|
-| 协议核心（nearby/auth/EA/AES/SHA256/信任库/dmsdp/M2 控制面） | 镜像上游用例 + **316 条 oracle 向量**；`23962 checks` |
+| 协议核心（nearby/auth/EA/AES/SHA256/信任库/dmsdp/M2 控制面） | 镜像上游用例 + **316 条 oracle 向量**；**全量 25106 checks / 686 用例 / 0 诊断**（本表按切片列出，全量见 `docs/handoff.md` §0 基线） |
 | 有线编排器与无线编排器 | 有线 24 步关键流 + 15 条异常路径；无线 51 例（tail 复用有线，靠 3 处纯增量改动） |
 | BLE 载荷与 GATT 应答 | 19 例（载荷逐字节、服务布局、读/写/分段写/CCCD 隔离） |
 | 音频拆帧与焦点消息 | 44 例（8 候选分帧、两层解密、路号分路、焦点消息边界） |
 | M3 视频通路（除解码器） | 汇点接线 5 例；`decoder=absent` 由端到端脚本断言；逐帧通知与应用回执 |
 | 输入通路 | 归一化坐标、`cancel` 丢弃并回原因；应用侧字段校验 |
 | 服务外部行为 | 行为基线（8 条 op → 事件序列 + 计数器逐字段）；真实 unix socket；常驻语义；两种长跑 |
-| 装机 | **上游装机程序**认可产物、`26/26`（落位/权限/unit/enable/recmgr/status/卸载全清） |
+| 装机 | **上游装机程序**认可产物（落位/权限/unit/enable/recmgr/status/卸载全清 + **单元路径对照落位树**）；计数以 `install-dryrun` 实际打印为准 ✓ |
 | 应用构建 | **上游 OAP 链接器** `13/13`（清单、模块、bundle 含我们的代码、产物含 RHMI） |
 | 应用界面数据 | RHMI 与**上游已上线应用**逐项对照 + 图标 140×140 RGBA + 37 locale 覆盖 |
 | 打包发布 | `catalog` 校验；app 源码包逐字节可重复；tool kit 每次发布重算哈希 |
@@ -55,7 +56,7 @@
 | ~~真解码器（硬解）~~ | **已解决（2026-11-27 实测）**：VA-API `libva 1.9900` + Intel `iHD_drv_video.so` + `renderD128` 均在 → 走 VA-API | 见 [`m0-findings.md`](m0-findings.md) §2；实现 `media::VideoDecoder`（`dlopen` libva） |
 | ~~音频通路~~ | **已解决**：无 PulseAudio，声卡 `aplmgu` + `libasound.so.2` → 走 ALSA | 见 §3；实现 `AudioSink`（`dlopen` libasound） |
 | ~~无线是否需要蓝牙~~ | **已解决：蓝牙完全不存在**（无 HCI、无 btusb、无 BlueZ）→ 放弃蓝牙路线，改**二维码 + Wi-Fi** | 见 §4/§5 |
-| ~~mgu-render 是否需升级~~ | **已解决**：车上已是 **0.6.26**（≥0.6.25） | 见 §8 |
+| ~~mgu-render 是否需升级~~ | **已解决**：车上 **mgu-render 0.6.26** —— 满足我们的**功能门槛**（NV12 ≥0.6.24、整屏 `touch_area` ≥0.6.25、多指 ≥0.6.21、`grab` 部件 ≥0.6.22、`alive()` ≥0.6.26），**不需要升级** ✓。⚠️ 2026-12-10 更正：本行以前跟在"≥0.6.25"后面还引了一句"上游 0.6.29 才加 `mguProvides: renderer`" ✗ —— 那是**浅克隆**造成的误读（全量历史里 0.3.0 起就有该声明，见 [`handoff.md`](handoff.md) §11.4） | 见 §8；交付侧一致性由 `probe-readonly.sh` 的「前置能力 · renderer」段判 ✓ |
 | **实机装/更/卸** | 需要真车 | `m0-probe.sh` + `openhc-identity.json` → 按 `runbook-mgu.md` |
 | **触摸命中率/坐标原点** | 需要真车屏幕标定 | 实机联动后按 §M4 判据（命中率 ≥90%、≤8 px） |
 | **真机帧率与画面** | 无解码器、无手机 | 解码器落地后带手机实测 |

@@ -282,6 +282,44 @@ if (!fsyncBlocked) {
         }
     }
 
+    /* 装上去的 unit 里**每一条 `/var/opt/<id>/…` 路径都要真的解析得到** ✓ —— 这是 2026-12-10 补的洞：
+       单元曾经写 `--identity /var/opt/hicar7-recv/openhc-identity.json`（工具**根目录**），而随包文件其实
+       落在 `versions/<版本>/` 下、根目录只有 `current` 这一个软链 ⇒ 车机上必然 ENOENT、服务退出 2 反复重启 ✗。
+       而当时的断言只按 `current/` 查文件在不在（下面那段），**从没检查单元真的会去哪个路径找** ✗
+       ⇒ "干跑证明文件在 current/ 下"完全掩盖了"单元根本不会去 current/ 找"。这条补上：从**装上去的 unit**
+       里抠出路径，逐条对照落位树。规则三条（fail-closed）：
+         ① 指向 `current/…` 的 → 必须存在（`current` 是 mgu-deploy 维护的稳定链）；
+         ② 指向根目录下的**随包文件** → 直接 FAIL（那是最初那个 bug 的形态：随包文件永远不在根目录）；
+         ③ 根目录下的其它路径 → 只允许"运行期自己创建"的可写状态（白名单 + 写明理由）。 */
+    const RUNTIME_STATE = {
+        'trust.bin': '信任库，服务首次运行自己创建（FileTrustStore）',
+        'pin': '连接码缓存，服务自己写回（--pin-file）'
+    };
+    for (const name of unitNames) {
+        const unitPath = fs.existsSync(p('etc/systemd/system', name)) ? p('etc/systemd/system', name) : p('lib/systemd/system', name);
+        if (!fs.existsSync(unitPath)) continue;
+        const text = fs.readFileSync(unitPath, 'utf8');
+        // ExecStart/ExecStop 这类可执行行里的绝对路径（注释行不算 —— 注释里的例子不参与启动）
+        const body = text.split('\n').filter((l) => !/^\s*[#;]/.test(l)).join('\n');
+        const refs = new Set();
+        for (const m of body.matchAll(/\/var\/opt\/hicar7-recv\/([A-Za-z0-9._/-]+)/g)) refs.add(m[1]);
+        for (const rest of refs) {
+            const declared = (component.files || []).some((f) => f.path === rest || rest.startsWith(f.path + '/'));
+            const onTree = fs.existsSync(p('var/opt/hicar7-recv', rest));
+            if (rest.startsWith('current/')) {
+                check('unit 引用的路径在落位树里存在: ' + rest, onTree, rest);
+            } else if (declared) {
+                check('unit 引用的随包文件必须走 current/（车机上根目录没有它）: ' + rest, false,
+                    '随包文件装进 versions/<版本>/，根目录只有 current 软链 ⇒ 车机上会 ENOENT（改用 current/' + rest + '）');
+            } else if (RUNTIME_STATE[rest]) {
+                check('unit 引用的运行期状态路径（' + RUNTIME_STATE[rest] + '）: ' + rest, true, rest);
+            } else {
+                check('unit 引用的根目录路径必须能解释来源: ' + rest, false,
+                    '既不是 current/ 下的随包文件，也不在运行期状态白名单里 ⇒ 车机上它不存在');
+            }
+        }
+    }
+
     const recmgrNames = component.recmgr || [];
     if (recmgrNames.length > 0) {
         const recPath = p('etc/recmgr-restartlist.conf');

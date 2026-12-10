@@ -1,8 +1,8 @@
 # 在 BMW iDrive 7 (MGU) 上移植 HiCar 车机端 —— 可行性与架构设计
 
 - 版本：**v2（已按独立复核修订；复核记录见 [`../recon/design-review.md`](../recon/design-review.md)）**
-- 日期：2026-11-26
-- 目标平台：BMW MGU，iDrive 7（`mguHmi: ["ID7"]`），实机基线 firmware `P18_23w44.2-1-3 mgu-high`，已装 Store 0.9.27 / mgu-deploy 0.8.3 / mgu-render 0.6.12
+- 日期：2026-11-26（**2026-12-10 复核更新**：文中"实机基线/待探测/版本建议"几处已按真车实测更正，见各行的更正标注）
+- 目标平台：BMW MGU，iDrive 7（`mguHmi: ["ID7"]`），实机基线 firmware `P18_23w40.4-1-4`，已装 **mgu-deploy 0.8.36 / mgu-render 0.6.26**（本文档起草时记的是 0.8.3 / 0.6.12，属**起草时**的快照 ✓ —— 真车实测见 [`handoff.md`](handoff.md) §10）
 - 参考实现：OpenHC 0.3.0（GPL-3.0-only，`GGBondLab/OpenHC`，Android 车机端 HiCar 接收端）
 - 承接体系：mgu-store（GPL-3.0-or-later，`robertnisipeanu/mgu-store`）的源/包/部署模型
 - 证据来源（本轮三份只读调研，逐条带 `文件:行`）
@@ -24,10 +24,10 @@
 | 那么无线怎么走 | **W1a 用车机自带热点（首选）** → 不行再 **W3 USB 双 dongle** → 再不行 **W4 伴随设备**。三者都依赖 M0 + 实机验证（见 §4.2） |
 | 有线呢 | USB host 访问在 MGU 上**已实证**（`mgu-uplink/usbfs.go:1-26`），且 OpenHC 的 NTB16 组帧在**用户态**、不依赖内核 NCM 驱动；两处待证：① 手机 USB 口能否被第三方 claim（原厂 media daemon 持口，`mgu-uplink/README.md:52-54`）② 车机是否有 `/dev/net/tun`（**mgu-store 产品代码零命中**，只在测试 VM 的 gadget 脚本里出现）。无 TUN 时的兜底是用户态 TCP/IP 栈，工作量显著上升 |
 | 四个待证空白 | ① **蓝牙栈** ② **音频注入通路**（系统栈是 PulseAudio，有证据；**注入/混音无证据**）③ **H.264 硬解接口**（只见"硬解器写 NV12"，`mgu-render/CHANGELOG.md:16`）④ **TUN + 手机 USB 口占用** |
-| 画面怎么上屏 | 走 **mgu-render 的视频通道**：自有硬解 → 写 `/dev/shm/mgu-video-*`（I420/NV12）→ renderer `VIDEO`(13)/`videoOp`(19) 全屏；触摸与旋钮用 `claim`/`grab` 取回。已装 0.6.12 **不够**（NV12 ≥0.6.24、整屏触摸区 ≥0.6.25） |
+| 画面怎么上屏 | 走 **mgu-render 的视频通道**：自有硬解 → 写 `/dev/shm/mgu-video-*`（I420/NV12）→ renderer `VIDEO`(13)/`videoOp`(19) 全屏；触摸与旋钮用 `claim`/`grab` 取回。~~已装 0.6.12 不够~~ ⇒ **2026-12-10 复核：车机已是 0.6.26**，NV12（≥0.6.24）、整屏触摸区（≥0.6.25）、多指（≥0.6.21）、`grab` 分部件（≥0.6.22）、`alive()`（≥0.6.26）**全都满足** ✓ |
 | 与 `prior-art` 的分歧 | `prior-art.md` 把「原生移植 OpenHC 到 MGU」列为**通路 5（不推荐）**，最稳的是**通路 6（伴随设备）**。本设计**正面回应**这四条理由并区分"工程可控"与"硬约束"（见 §6.1）：若坚持车上跑协议栈，A 仍有条件可行，但**无线必须绕开车机电台**；否则 **B 更稳**——因此本版把 **B 从"兜底"提升为"并列一级方案"** |
 | 工作量量级 | A（车上原生双组件）≈165–280 人日（估算，M5/M6 强依赖 M0）；B（伴随设备 + 车机只做收流解码上屏）≈70–120 人日（估算，可复用同一套协议移植与上屏组件） |
-| 建议的下一步 | ① 跑 M0 只读探测（脚本已备好）② 取得 `openhc-identity.json` ③ 评估 mgu-render 升到 **≥0.6.29**（2026-12-02 上游已到 0.6.29，含 `#398` 稳定性修复；我们要的 NV12/整屏触摸区从 ≥0.6.24/≥0.6.25 起）＋ **mgu-deploy ≥0.8.36**（含 `#409` 中断更新保 uid、回收遗留 home、修卸载 uid 竞争 —— 我们会**反复装/卸**，这条是硬前提）；三项都不写车机。然后按 M0 结果在 **A / B** 之间拍板 |
+| 建议的下一步 | ① 跑 M0 只读探测（脚本已备好）② 取得 `openhc-identity.json` ③ ~~评估 mgu-render 升到 ≥0.6.29~~ ⇒ **不需要升** ✓（2026-12-10 更正：车机**已是 0.6.26**，已满足我们全部**功能**门槛 —— NV12 ≥0.6.24 / `touch_area` ≥0.6.25 / 多指 ≥0.6.21 / `grab` 部件 ≥0.6.22 / `alive()` ≥0.6.26；旧文里那句「0.6.29 才加 `mguProvides: renderer`」**是浅克隆误读** ✗，配套的安装端支持只要 mgu-deploy/updater ≥0.4.0）＋ **mgu-deploy ≥0.8.36**（**实车已是 0.8.36** ✓ —— 含 `#409` 中断更新保 uid、回收遗留 home、修卸载 uid 竞争；我们会**反复装/卸**，这条是硬前提）。两项都不写车机。然后按 M0 结果在 **A / B** 之间拍板 |
 
 ---
 
@@ -132,7 +132,7 @@ OpenHC 是 GPL-3.0-only，mgu-store 是 GPL-3.0-or-later → **兼容**。组合
 | 视频通路在原厂的落点 | ⚠️ 有证据但非可复用接口 | CarPlay 第二路视频走 **Cinemo**（`libNmeCarPlay.so`、`mCinemoCarPlay->ShowUI`，`waze-on-cluster/patch/PATCH.md:174-186,213,468`） |
 | 触摸读取（**nft 劫持 UDP 30567→30570**，非 evdev） | ✅ | `native/mgu-render/src/touch.c:6-12,25-29,46-54` |
 | 触摸/旋钮由 renderer `claim`/`grab` 交给应用 | ✅ | `mgu-render/PROTOCOL.md:145-196,242-243` |
-| `touch_area` 覆盖整屏 | ⚠️ 0.6.12 只到 `84,0,1836,720`，需 ≥0.6.25 | `mgu-render/CHANGELOG.md:11,16,82` |
+| `touch_area` 覆盖整屏 | ✅ 车机 0.6.26 已支持（≥0.6.25；起草时那台是 0.6.12，只到 `84,0,1836,720` ✗ 属**当时**的记录） | `mgu-render/CHANGELOG.md:11,16,82` |
 | 方向盘按键（SWC） | ❓ 零证据 | 最可能路径 `FrontCCU`（`manifest.json:62-69`） |
 | USB host（usbfs claim/control/bulk） | ✅ | `native/mgu-uplink/usbfs.go:1-26`、`:57` |
 | USB 设备被原厂占用 | ⚠️ | `mgu-uplink/README.md:52-54`；手机口由原厂 media daemon 持（`mgu-uplink/README.md:39,51-53`） |
@@ -296,7 +296,7 @@ struct SendDatagram{int id;std::vector<uint8_t> bytes;};
 
 | 输入 | 路径 | 状态 |
 |---|---|---|
-| 触摸 | renderer `claim`/`grab` → 应用壳 → 服务 → hisight 回控包 | ✅ 通路已实证；**多指受限**（0.6.12 无多指） |
+| 触摸 | renderer `claim`/`grab` → 应用壳 → 服务 → hisight 回控包 | ✅ 通路已实证；~~多指受限（0.6.12 无多指）~~ ⇒ **车机 0.6.26 支持多指** ✓（≥0.6.21）；**坐标校准仍未在实机做** ⏳ |
 | 旋钮/按键 | 同上（`FrontCCU` SOME/IP 或 `mgu-inputgate` preload） | ⚠️ 部分可用 |
 | 方向盘 SWC | 待探测；候选 `FrontCCU` 或 preload 库 | ❓ 零证据，后置里程碑 |
 
@@ -412,7 +412,7 @@ struct SendDatagram{int id;std::vector<uint8_t> bytes;};
 | R10 | **16 MiB / glibc 2.27 / 自带 crypto 体积** | 放不下或跑不起来 | 中 | 动态链接车机库；旧工具链容器构建；必要时拆分多个 tool 组件 | 超限无法拆 → 改用系统库或 B 方案 |
 | R11 | **许可与合规**（GPL 组合、华为私有协议） | 法律风险 | 中 | 新项目 GPL-3.0、注明出处与改动；只做互操作；必要时专业意见 | — |
 | R12 | **跨语言重写回归**（唯一基线 641 测试 + 向量） | 隐性协议错、难排查 | 中高 | 向量先行、逐层对齐、真机抓包比对；音频启发式分帧单独回归 | 向量不一致 → 停止上层开发 |
-| R13 | **mgu-render 版本缺口**（0.6.12 缺 NV12/整屏触摸区） | 视频或触摸不可用 | 高 | Store 升级到 **≥0.6.29**（NV12/整屏触摸区 ≥0.6.24/≥0.6.25；2026-12-02 上游已到 0.6.29）；写进 `requires`/文档 | 无法升级 → I420 妥协/触摸区域受限 |
+| R13 | ~~**mgu-render 版本缺口**（0.6.12 缺 NV12/整屏触摸区）~~ ⇒ **已关闭** ✓ | — | — | 2026-12-10 复核：车机**已是 0.6.26**，满足 NV12 ≥0.6.24 / 整屏 `touch_area` ≥0.6.25 / 多指 ≥0.6.21 / `grab` 部件 ≥0.6.22 / `alive()` ≥0.6.26 ⇒ **不需要升级** ✓（旧文建议升到 ≥0.6.29 基于一个浅克隆误读 ✗，见 `handoff.md` §11.4）；`catalog.json` 里 app 已声明 `mguNeeds: [renderer]`。**残余**：这几项能力是否真在这台车上可用，仍要上车看（属 §5 的实机验收）| — |
 | R14 | **安装期 app manager 崩溃清数据** | 用户 app 数据被清 | 低 | 安装窗口内不重复装卸；按 deploy 的等待机制操作（`deploy/README.md:630-638`） | 出现两次以上 → 暂停上车，改离线 USB 路径 |
 | R15 | **固件升级后功能消失** | 用户以为坏了 | 中 | 文档写明：升级后重新 install/Setup；单元与启动项会消失（`deploy/README.md:618-628`） | — |
 
@@ -450,7 +450,7 @@ struct SendDatagram{int id;std::vector<uint8_t> bytes;};
 1. **跑 M0 只读探测**：用 [`tools/m0-probe.sh`](../tools/m0-probe.sh)（严格只读），执行方式与决策表见 [`docs/m0-probe-guide.md`](m0-probe-guide.md)；
    先跑车机自带的 `node /var/opt/mgu-deploy/mgu-deploy.js check`，再按 12 个分节采集；**输出原样保留**（含时间戳与版本）作为决策与验收证据。
 2. **取得 `openhc-identity.json`**：从自有设备的 OpenHC 正式安装包内提取或向维护者索取；同时确认测试手机型号与系统版本。
-3. **评估 mgu-render 升级**：在 Store 里确认可升到 **≥0.6.29**（NV12 + 整屏触摸区 + `#398` 稳定性），并把最低版本写进依赖；**同时确认 `mgu-deploy ≥0.8.36`**（反复装/卸的安全前提）。
+3. ~~**评估 mgu-render 升级**~~ ⇒ **不需要** ✓（2026-12-10 更正）：车机已是 **0.6.26**，我们全部功能门槛都已满足；**同时已确认 `mgu-deploy 0.8.36`**（≥0.8.36 是反复装/卸的安全前提 ✓）。
 
 > 下一步（等你确认）：给我 M0 输出，我把本设计收窄成"选定路线 + 实施版里程碑"；或直接开始 **M1**（纯离车：`common` + `nearby` + 向量回归框架，不接触车辆）。
 

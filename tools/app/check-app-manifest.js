@@ -102,5 +102,71 @@ if (fs.existsSync(manifestPath)) {
   }
 }
 
+/* 9) `package/permissions.json` —— **2026-12-10 补**（与上一条 `manifest.json` 同一类"只有装到车上才暴露"的要求 ✗）
+   真应用树里都有它（`src/mgu-store/apps/robertn_store/package/permissions.json` 与
+   `src/idrive-apps/apps/robertn_waze_cluster/package/permissions.json`，两份**逐字节相同**），
+   而上游代码明说它会被校验：`tools/oap_link.js:822-824`「MainApp's aclManager.js reads both tables of an app's
+   permissions.json **and fails the install when either is missing**」；`deploy/README.md:518` 也把它列进
+   "装之前必须补齐"的清单。⚠️ **但这套补齐逻辑在我们这条路上不会跑** ✗：`completePermissions()` 只在
+   ① module 模式（`oap_link.js:970`）与 ② **iDrive 8**（`mgu-deploy.js:6680`）里被调用；我们的 app 是
+   **ID7 + build:unit** ⇒ 走 `validateSource → prepare:'build'`（`mgu-deploy.js:3106-3112`）→
+   `oap_link.js:749-750` 只补 certification 与剔除本机没有的接口 ✗ ⇒ **必须自己带**。
+   两条都要（`oap_pack.js:29-33` 只打包 `files[]` 点名的东西 ⇒ 文件在但没列 = 静默不随包 ✗）。 */
+const permissionsPath = path.join(treeDir, 'permissions.json');
+ok('有 package/permissions.json（MainApp aclManager 的硬要求）', fs.existsSync(permissionsPath),
+  permissionsPath.replace(root + path.sep, ''));
+ok('package.json 的 files[] 列了 permissions.json',
+  Array.isArray(pkgJson.files) && pkgJson.files.includes('permissions.json'),
+  'files=' + JSON.stringify(pkgJson.files));
+if (fs.existsSync(permissionsPath)) {
+  let acl = null;
+  let aclError = null;
+  try { acl = JSON.parse(fs.readFileSync(permissionsPath, 'utf8')); } catch (e) { aclError = String(e.message); }
+  ok('permissions.json 可解析', acl !== null, aclError || '');
+  if (acl) {
+    /* 缺任一表 = 装不上（aclManager 两张都读）⇒ 分别断言，别只判"文件在" */
+    ok('permissions.json 有 masterAccessTable 数组',
+      Array.isArray(acl.masterAccessTable), typeof acl.masterAccessTable);
+    ok('permissions.json 有 masterRegistrationTable 数组',
+      Array.isArray(acl.masterRegistrationTable), typeof acl.masterRegistrationTable);
+    /* 与**可用基准**逐字节一致 ⇒ 任何将来"顺手改错"都会红（上游两份本来就完全相同） */
+    const refPermissions = ['src/idrive-apps/apps/robertn_waze_cluster/package/permissions.json',
+      'src/mgu-store/apps/robertn_store/package/permissions.json']
+      .map((r) => path.join(root, r)).filter((f) => fs.existsSync(f));
+    if (refPermissions.length) {
+      const norm = (b) => b.toString('utf8').replace(/\r\n/g, '\n');
+      const same = refPermissions.some((f) =>
+        norm(fs.readFileSync(f)) === norm(fs.readFileSync(permissionsPath)));
+      ok('permissions.json 与参照 app 的那份一致（ACL 表逐条相同）', same,
+        '参照：' + refPermissions.map((f) => f.replace(root + path.sep, '')).join(', '));
+    } else {
+      ok('参照 app 的 permissions.json 可读（src/idrive-apps 克隆）', false,
+        '缺少 ' + refPermissions.join(', '));
+    }
+  }
+}
+
+/* 10) 版本字段四处一致（上游惯例：`mgu-app.json` / `package.json` / `npm-shrinkwrap.json` /
+   `rhmiData/application.json` 全相等 —— robertn_store 就是 `0.9.48`×4）。
+   2026-12-10 加入：我们发现过 `npm-shrinkwrap.json` 与 `application.json` 落在 0.1.0 而另两处是 0.1.1 的漂移 ✗
+   （当时查证过**没有消费者**读/比这两个版本 ⇒ 不影响安装，但正是这种"没人管"的字段最容易长期漂移 ✗）。 */
+const shrinkwrapPath = path.join(treeDir, 'npm-shrinkwrap.json');
+const appJsonPath = path.join(treeDir, 'rhmiData', 'application.json');
+if (fs.existsSync(shrinkwrapPath)) {
+  const sw = JSON.parse(fs.readFileSync(shrinkwrapPath, 'utf8'));
+  ok('npm-shrinkwrap.json 的 version 与 mgu-app.json 一致', sw.version === ours.version,
+    sw.version + ' vs ' + ours.version);
+} else {
+  ok('有 package/npm-shrinkwrap.json', false, shrinkwrapPath.replace(root + path.sep, ''));
+}
+if (fs.existsSync(appJsonPath)) {
+  const appJson = JSON.parse(fs.readFileSync(appJsonPath, 'utf8'));
+  const v = appJson.application && appJson.application.version;
+  ok('rhmiData/application.json 的 version 与 mgu-app.json 一致', v === ours.version,
+    v + ' vs ' + ours.version);
+} else {
+  ok('有 package/rhmiData/application.json', false, appJsonPath.replace(root + path.sep, ''));
+}
+
 console.log('\n' + checks + ' checks, ' + failures + ' failures');
 process.exit(failures === 0 ? 0 : 1);

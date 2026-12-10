@@ -49,7 +49,15 @@ SMOKE OK
 - `main.cpp` 的 `--smoke-listen <port>` 解析端口（0..65535），`start()` 后循环 `await_termination(200)` 直到被 `SIGTERM`/会话结束，再 `close()` 并检查 `failure_message()`。
 - 端口为 0 时实际端口由 `ControlListening(port)` 事件交回——这正是契约里"同步结果先于被接受的连接"的用法。
 
-## 5. 下一步
+## 5. 当时写下的"下一步"（**2026-12-10 复核：已完成** ✓）
+
+> 本节是 2026-11-26 的历史记录 ✓：当时写的是"`ReceiverSession` 落地后，把 `main.cpp` 的默认模式（无参数空转）
+> 改成跑它"。**现在已经做完**：`--serve` 是长驻入口（有/无线都在 `serve.cpp` 的会话循环里），
+> `SmokeLogic` 保留为诊断/上电自检用途。下面这段保留原文，不要当成"还没做的事" ✗。
 
 `ReceiverSession`（真正的 `SessionLogic`）落地后，把 `main.cpp` 的默认模式（现在是无参数空转）改成跑它；
 `SmokeLogic` 保留为诊断/上电自检用途（真机上先用它确认"服务起来了、能收 TCP"，再查协议）。
+
+> 顺带说明**无参数时为什么仍是空转**：那是给"空手起进程"兜底的 —— 车机的 tool 单元（分支通道）由 updater 合成
+> `Restart=always`，立即退出会变成重启风暴（`mgu-store native/mgu-updater/js/sources.js:716-717`）✓。
+> 我们**随包的** unit 走的是 `--serve …`，所以车上跑的永远是服务本体 ✓。

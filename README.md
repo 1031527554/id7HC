@@ -42,7 +42,7 @@
 | 里程碑 | 状态 | 证据 |
 |---|---|---|
 | M0 车机实机探测 | ✅ | `docs/m0-findings.md`（含改动审计：仅两条运行时 nft 规则 + 随包的持久化单元；探测前后 `/tmp` 288→288、`/dev/shm` 382→382） |
-| 放行持久化（端口放行随组件安装） | ✅ | `native/hicar7-recv/src/service/fw.sh` + `systemd/hicar7-recv-fw.service`；装机干跑 **47 of 47** |
+| 放行持久化（端口放行随组件安装） | ✅ | `native/hicar7-recv/src/service/fw.sh` + `systemd/hicar7-recv-fw.service`；装机干跑 **52 of 52** |
 | M3 硬件解码（VA-API / iHD） | ✅ | `src/media/vaapi_decoder.*`；解码器**明确拒绝不支持的特性**并给原因；降级路径已实测 |
 | M6 音频（ALSA 直连 + 每路增益/焦点） | ✅ | `src/media/alsa_audio_sink.*`、`src/dmsdp/audio/*`；module-4 焦点接线；**不做采样级混音**（见限制） |
 | 配对：连接码 + **二维码** | ✅ | `src/nearby/pairing_qr_code.*` + 应用 `qr_display.js`/`renderer.js`；实测 `status.pairingQr` **7/7**、位图 **14/14** |
@@ -63,7 +63,7 @@ wsl -d Ubuntu-22.04 -- bash -lc 'node tools/app/check-pairing-status.js <身份�
 wsl -d Ubuntu-22.04 -- bash -lc 'node tools/app/check-wifi-codes.js'                  # 起网短码三处一致
 # 3) 产物与装机一致性
 node tools/pack/validate-catalog.js                                    # 与产物一致：OK
-wsl -d Ubuntu-22.04 -- bash -lc 'node tools/build/install-dryrun.js'    # 47 of 47
+wsl -d Ubuntu-22.04 -- bash -lc 'node tools/build/install-dryrun.js'    # 52 of 52
 wsl -d Ubuntu-22.04 -- bash -lc 'node tools/build/app-link-dryrun.js'   # 13 of 13
 ```
 
@@ -72,16 +72,24 @@ wsl -d Ubuntu-22.04 -- bash -lc 'node tools/build/app-link-dryrun.js'   # 13 of 
 
 ## 装到车上（Store）
 
-1. **身份文件不用手工放** ✓：它**打进 tool 包**、装机时自动落到 `/var/opt/hicar7-recv/openhc-identity.json`（`0600`）。
+1. **身份文件不用手工放** ✓：它**打进 tool 包**、装机时自动落到 `/var/opt/hicar7-recv/current/openhc-identity.json`（`0600`）。
+   ⚠️ **注意是 `current/` 下**（2026-12-10 更正）：mgu-deploy 把随包文件放进 `versions/<版本>/`，
+   工具根目录下**只有 `current` 这一个软链**（`deploy/README.md:437`）—— 单元里的 `--identity` 也照此写 ✓。
    包里那份是**打包时**从仓库外注入的（`HICAR7_IDENTITY`，默认 `~/.config/hicar7/openhc-identity.json`；来源与发布面说明见
    `docs/runbook-mgu.md` §2.2）——**仓库里永远没有它** ✓，车主也不必 `scp`/`chmod` ✓；
-2. tool 包（`hicar7-recv@0.1.1.tgz`）与 app 包（`hicar7_app@0.1.1.tgz`）由 `tools/pack/make-dist.ps1` 产出，
+2. tool 包（`hicar7-recv@0.1.2.tgz`）与 app 包（`hicar7_app@0.1.2.tgz`）由 `tools/pack/make-dist.ps1` 产出，
    `catalog.json` 里的 size/sha256 必须与产物一致（`validate-catalog` 校验）；
-3. **装前确认**（缺了 Store 会直接拒绝 ✗）：`mgu-deploy ≥ 0.7.0`、**`mgu-render ≥ 0.6.29`**
-   （应用声明了 `mguNeeds:["renderer"]`，而上游在 **0.6.29** 才加上 `mguProvides: "renderer"` ⇒ **更旧会让应用装不上**）；
+3. **装前确认**（缺了 Store 会直接拒绝 ✗）：`mgu-deploy ≥ 0.7.0`、一个提供 **`renderer`** 能力的工具且
+   **`mgu-render ≥ 0.6.26`**（应用声明了 `mguNeeds:["renderer"]`；我们要的 NV12/整屏触摸区/多指/`alive()`
+   分别在 ≥0.6.24/≥0.6.25/≥0.6.21/≥0.6.26 才有，**实车已是 0.6.26 ✓，不必升级**）；
    `tools/car/probe-readonly.sh` 会逐条给结论 ✓；
 4. `component.json` 声明 systemd 单元（含 `hicar7-recv-fw.service`，把放行规则**随组件**安装并在停止时清理）；
-4. 装机路径与回滚见 `docs/packaging.md`、`docs/runbook-mgu.md`。
+5. **装完要重启一次车机**再查服务是否起来（新工具的单元要等 `recmgr` 在开机时读到条目；
+   装完那一刻是 `inactive` 属预期）✓；
+6. **无线要另配 `/etc/default/hicar7-recv`**（可选，只影响无线）：不写它 ⇒ **有线**（安全默认），
+   但无线永远不会被触发；照包里的 `hicar7-recv.default.example` 抄一份即可，`probe-readonly.sh` 的
+   **2b 段**会告诉你它有没有/值是否合法 ✓；
+7. 装机路径与回滚见 `docs/packaging.md`、`docs/runbook-mgu.md`。
 
 ## 上车
 

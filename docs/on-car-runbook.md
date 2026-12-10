@@ -120,7 +120,8 @@ sh tools/car/probe-readonly.sh diff before-tether-on after-tether-off
 
 **版本前提（2026-12-02 按上游最新核定）**：
 - **`mgu-deploy ≥ 0.8.36`** —— 上游 `#409` 修了"更新被中途打断会另起 uid、旧 home 永久占 uid"，并回收遗留 home、修卸载 uid 竞争 ✓。**我们要反复装/卸**（§1 与 §5），uid 用尽会让**任何**应用（含车机自带）装不上 ⇒ **这条是硬前提**，装之前先在 Store 里确认版本。
-- **`mgu-render ≥ 0.6.29`** —— 我们要的 NV12 从 ≥0.6.24、整屏触摸区从 ≥0.6.25 起；0.6.29 另含 `#398` 的稳定性修复。
+- **`mgu-render ≥ 0.6.26`** —— 我们要的能力各自的门槛：NV12 `≥0.6.24`、整屏 `touch_area ≥0.6.25`、多指 `≥0.6.21`、控制器分部件 `grab ≥0.6.22`、`alive() ≥0.6.26`；`0.6.29` 另含稳定性修复（可选）。**实车已是 0.6.26 ✓，不需要升级** ✓。
+  ⚠️ **更正（2026-12-10）**：本文档以前写"上游在 **0.6.29** 才加 `mguProvides: "renderer"`，更旧会被 Store 拒绝"—— **那句是错的** ✗。在上游**全量**历史里，`mgu-render/component.json` 从仓库第一个提交起（`e9da2bd`，0.3.0，2026-10-27）**就有** `mguProvides: "renderer"`（0.6.12 / 0.6.25 / 0.6.26 全都有）；当初引的 `37702a8` 只是那个**浅克隆**里该文件首次出现的位置 ✗。真正与"能力声明"配套的安装端支持是 **mgu-deploy / mgu-updater `0.4.0`**（`deploy/CHANGELOG.md` 的 "Capabilities: a tool's `mguProvides`"），实车 0.8.36 ✓ 满足。
 - 上游 **OpenHC 已宣布暂停更新**（README 明确写"为 GTA6 暂停"）⇒ 我们的移植基线就停在 `5acc74f` ✓，不必再追。
 
 **外部参考（同一目标的另一个项目，仅作线索、未经验证 ✗）**：`SleepyK911/HCX-for-iDrive-7`（有线 HiCar + ICCOA CarLink，宝马 ID7/MGU；结构与我们相同：OAP 应用 + 一个"USB 服务"root 组件）。它公开的**说法**里有三条值得我们上车时**专门核对**：
@@ -152,38 +153,46 @@ sh tools/car/probe-readonly.sh            # 打屏；要看落盘就传个路径
 | 车机蓝牙地址 | 从车机界面/BMW 工具读出真实地址（MGU 的 Linux 侧读不到） | 形如 `AA:BB:CC:DD:EE:FF`；**不能用** `02:00:00:00:00:00`（`build_pairing_qr` 会拒绝） |
 | 连接码 | 定下这次要显示的 6 位数字 | `--pin 123456`（保留前导 0） |
 | 键盘位图可画 | 应用只支持 ASCII 字模 | 状态文案里**不要**出现中文（中文的原因要去日志看） |
-| 离车全绿 | `sh tools/build/isolated.sh`、`node tools/app/run-tests.js`、`install-dryrun`、`app-link-dryrun`、`validate-catalog` | 25106 checks / 686 用例 / 0 失败；应用 457 checks；47 of 47；13/13 |
+| 离车全绿 | `sh tools/build/isolated.sh`、`node tools/app/run-tests.js`、`install-dryrun`、`app-link-dryrun`、`validate-catalog` | 25106 checks / 686 用例 / 0 失败；应用 457 checks；52 of 52；13/13 |
 
 ## 1. 装到车上
 
 **装法（2026-12-04 起的主路径：车机 Store 加源）** —— 完整的发布/源说明见 [`publishing.md`](publishing.md)：
 
 1. **身份文件不用你手工放** ✓（2026-12-04 起）：它**打进 tool 包**，装机时由 `component.json` 的 `files[]` 自动落到
-   `/var/opt/hicar7-recv/openhc-identity.json`（`0600`）。包里的那份是**打包时**从仓库外注入的（`HICAR7_IDENTITY`，
+   `/var/opt/hicar7-recv/current/openhc-identity.json`（`0600`；⚠️ 在 **`current/` 下** —— 随包文件都装进
+   `versions/<版本>/`，根目录下只有 `current` 这个软链，2026-12-10 更正）。包里的那份是**打包时**从仓库外注入的（`HICAR7_IDENTITY`，
    来源见 `docs/runbook-mgu.md` §2.2）⇒ **仓库里永远没有它** ✓，也不必再 `scp`/`chmod` ✓。
 2. **Store → Sources → Add source**：填 **`1031527554/id7HC`**（或 `https://github.com/1031527554/id7HC`），
    出现选单后**选 `Releases`** ⇒ 它会去取 **tag 名为 `catalog` 的 Release** 里的 `catalog.json` 与产物。
    ⚠️ **不要选"分支"** —— 分支通道按 `mgu-repo.json` 的 `service` 找 `native/hicar7-recv/hicar7-recv`，我们没有那个路径 ✗。
 3. **装之前确认三个前提**（缺了 Store 会直接拒绝或应用装不上）：
    - `mgu-deploy ≥ 0.7.0`（看 `/var/opt/mgu-deploy/current` 软链；**实车 0.8.36 ✓**）；
-   - 一个提供 **`renderer`** 能力的工具，**且必须是 `mgu-render ≥ 0.6.29`** —— 应用的 `mguNeeds:["renderer"]`
-     要靠它；上游是在 **0.6.29** 那一版才加上 `mguProvides: "renderer"` 的，**更旧的版本会让应用安装被 Store
-     直接拒绝**（`… needs a renderer: install … first` ✗）。先在 Store 里更新 `mgu-render` 再装我们的应用；
+   - 一个提供 **`renderer`** 能力的工具 —— 应用的 `mguNeeds:["renderer"]` 要靠它；**实测门槛是版本必须够我们用**（`≥0.6.26`，见 §0；实车 0.6.26 ✓）。缺提供者时 Store 会直接拒绝安装（`… needs a renderer: install … first` ✗）；
      `probe-readonly.sh` 的「前置能力 · renderer」段会直接给出结论 ✓；
    - 一个提供 **`oap-sdk`** 的 **donor**（**应用包是 `build: unit`，由车机 updater 用车上 donor 的 oap-sdk 在车机上构建**）——
      Store 应用自身就带（11-07 装 Store 时用的是 `ts_diagnostic_service@4.20.2`）；`probe-readonly.sh` 的
      **「装机前提 · OAP 生态」** 段会列出候选 ✓。⚠️ 顺带更正一个我犯过的错：OAP 应用在 **`/var/opt/public/oap/`**
      （Store 就在 `/var/opt/public/oap/oap_<uid>/`），**不在** `/var/opt` 顶层 ✗——别只看顶层就说"Store 不在"。
 4. 装 **tool 组件**（`hicar7-recv`）→ 它会随包跑 `fw.sh` 插入 41000 放行规则并起 systemd 单元；再装**应用**（`hicar7_app`）。
-5. 装完**长按屏幕左上角 2 秒**可看服务日志（内存里最近 256 行，带时间戳）——排障第一站 ✓。
+   ⚠️ **首次装完必须重启一次车机再查"服务起没起"** ✓（2026-12-10 更正）：新工具的单元要等 **`recmgr` 在开机时读到条目**才会起
+   （`mgu-deploy.js` 的 `applyRestarts`/`recmgrLoaded`；它自己会把组件标成"下次开机起"）⇒ 装完那一刻 `systemctl status` 是 `inactive` **属预期**，
+   不是故障。**重启后**才按下面的判据表查服务 ✓。
+5. **无线要另配一处静态文件**（可选，只影响无线）：`/etc/default/hicar7-recv`（可从包里的
+   `hicar7-recv.default.example` 抄）—— 不写它服务走**有线**（这是安全的默认 ✓），但**无线永远不会被触发**。
+   跑 `probe-readonly.sh` 的第 **2b 段**会告诉你它有没有/值合不合法 ✓。
+6. 装完**长按屏幕左上角 2 秒**可看服务日志（内存里最近 256 行，带时间戳）——排障第一站 ✓。
 
 ```sh
 # 安装后的落位（判据用）
-#   /var/opt/hicar7-recv/openhc-identity.json   root:root 0600
+#   /var/opt/hicar7-recv/current/openhc-identity.json   root:root 0600   ← 随包文件都在 versions/<版本>/，根目录只有 current 软链
+#   /var/opt/hicar7-recv/trust.bin, /var/opt/hicar7-recv/pin   运行期自己建（工具根目录）
 #   systemd 单元 hicar7-recv.service + hicar7-recv-fw.service（都 WantedBy=oapcontroller.service）
+#   /etc/default/hicar7-recv   可选；无线必需（第 5 步）
 ```
 | 判据 | 怎么查 |
 |---|---|
+| **装完先重启** | 首次装完单元是 `inactive`（等 recmgr 开机读表）⇒ **重启车机**，再查下面两行 ✓ |
 | 服务起来了 | `systemctl status hicar7-recv` → `active (running)`；`/run/hicar7-recv/` 下有 `control.sock`、`events.sock` |
 | 端口放行生效 | `nft list chain ip filter input \| head` → 我们那条 `tcp dport 41000 counter accept` 在**链首**，且 `packets` 会随手机连接增长 |
 | 应用装上 | Store 里出现磁贴（条目描述里写着 **BETA**）；应用起来后能连上 `control.sock`（服务摘要里 `ops` 增长） |

@@ -18,7 +18,9 @@
 
 ### 2.1 服务是否在跑（装完先看这一步）
 
-包里的 `hicar7-recv.service` 会随安装**启用**（`multi-user.target.wants`），所以正常情况下不用手工起：
+包里的 `hicar7-recv.service` 会随安装**启用**（`oapcontroller.service.wants/`，iDrive 7 的约定），所以正常情况下不用手工起；
+⚠️ **但首次安装要等一次重启**：新工具的单元要等 `recmgr` 在开机时读到它的条目才会起（`mgu-deploy.js` 的
+`applyRestarts`/`recmgrLoaded`），所以装完那一刻 `systemctl status` 可能还是 `inactive` —— **先重启车机，再按下面的判据查** ✓。
 
 ```sh
 systemctl status hicar7-recv            # active (running)？
@@ -34,7 +36,7 @@ ls -l /run/hicar7-recv/                 # control/events socket（RuntimeDirecto
   0755 会让它**永远连不上**且服务日志毫无异常。收紧到同组可连用 `--socket-mode 660`（在 unit 的
   `ExecStart` 里加），并确保应用在同一组。
 - `Restart=always` 是刻意的：一次会话结束后 `--serve` 会退出，我们要的是"随时等下一台手机"；连败 5 次会被 `StartLimitBurst` 停下，原因留在 journal 里。
-- 身份文件**打进 tool 包**、装机时由 `component.json` 的 `files[]` 自动落到 `/var/opt/hicar7-recv/openhc-identity.json`（`0600`）✓；**仓库里绝不放它** —— 打包时从仓库外**暂存**进组件目录、`finally` 里立刻删掉（`check-repo-layout` 有一条守这个 ✓）。文件不合法时服务会退出码 3 并给出原因。来源见 §2.2。
+- 身份文件**打进 tool 包**、装机时由 `component.json` 的 `files[]` 自动落到 `/var/opt/hicar7-recv/current/openhc-identity.json`（`0600`）✓；**仓库里绝不放它** —— 打包时从仓库外**暂存**进组件目录、`finally` 里立刻删掉（`check-repo-layout` 有一条守这个 ✓）。读不到它时服务退出码 **2** 并给出原因（文件在、但内容不合法则是解析报错）。来源见 §2.2。
 
 ### 2.2 身份文件从哪来（`openhc-identity.json`）
 
@@ -60,7 +62,7 @@ node tools/app/check-identity.js openhc-identity.json
 
 - 备选（官方包拿不到时）：作者在 release 说明里指向的分支 `https://github.com/LinkeZhang/OpenHC/releases`；或去仓库提 Issue 索取。
 - **走不通的路**：自己从源码构建 OpenHC（构建仍要外部提供该文件，作者那份不在仓库：`git log --all -- '*openhc-identity*'` 为空）；反编译华为应用/车机固件去凑参数（**红线**，上游 README 同样禁止）。
-- **它怎么随包走**（2026-12-04 起，按上游模型"构建时打进安装包" ✓）：`tools/pack/make-dist.ps1` 从仓库外**暂存**一份到组件目录 → 上游打包器把 `openhc-identity.json`（`0600`）打进 tool 包 → `finally` 里**立刻删掉**暂存副本 ✓。⇒ **仓库里永远没有它**（`.gitignore` 挡着，`check-repo-layout.js` 与 `check-component-manifest.js` 各有一条守这个 ✓），而装机后它自动落到 `/var/opt/hicar7-recv/openhc-identity.json` ✓。
+- **它怎么随包走**（2026-12-04 起，按上游模型"构建时打进安装包" ✓）：`tools/pack/make-dist.ps1` 从仓库外**暂存**一份到组件目录 → 上游打包器把 `openhc-identity.json`（`0600`）打进 tool 包 → `finally` 里**立刻删掉**暂存副本 ✓。⇒ **仓库里永远没有它**（`.gitignore` 挡着，`check-repo-layout.js` 与 `check-component-manifest.js` 各有一条守这个 ✓），而装机后它自动落到 `/var/opt/hicar7-recv/current/openhc-identity.json` ✓。
 - **发布面（如实说明）**：**发布出去的 tool 包会含这份身份** ✗✓ —— 它取自**公开的 OpenHC APK**（上面的 `unzip -p`，任何人都能下载同一份），所以这**不构成新增泄露** ✓；但它确实是"随包公开"的东西，如果不想这样，就别把含身份的包传到公开 Release（改为私下交付）✓。日志里仍然**不打**密钥 ✓；装机干跑现在断言"包里**带**它、且落位权限 = `0600`" ✓。
 - 唯一需要你车机**真实**信息的地方是蓝牙地址：`--bluetooth <车机蓝牙地址>`（`DeviceId = f(modelId, subModelId, 蓝牙地址)`；换车或换蓝牙适配器等于换一台车，要重新配对）。
 4. 卸载/回滚走 Store 自己的功能；组件 `uninstallable: true`。
@@ -69,13 +71,14 @@ node tools/app/check-identity.js openhc-identity.json
 
 ## 2. 身份文件
 
-放到工具自己的目录（`mgu-repo.json` 里 `runtimeDirectory=hicar7-recv`）：
+放到工具自己的目录**的 `current/` 下**（`mgu-deploy` 只把随包文件放进 `versions/<版本>/`，
+根目录下只有 `current` 这一个软链 —— 2026-12-10 更正，依据 `deploy/README.md:437`）：
 
 ```sh
-/var/opt/hicar7-recv/openhc-identity.json
+/var/opt/hicar7-recv/current/openhc-identity.json
 ```
 
-**不放或格式不对时的行为**：`--serve` 启动失败并给出原因（退出码 3）；`--selfcheck` 不受影响。
+**读不到时的行为**：`--serve` 启动失败并给出原因（**退出码 2**）；`--selfcheck` 不受影响。
 
 ## 3. 上车第一步：本机自检（不连手机、不碰车辆状态）
 
@@ -90,7 +93,7 @@ node tools/app/check-identity.js openhc-identity.json
 
 ```sh
 /var/opt/hicar7-recv/current/hicar7-recv --serve \
-    --identity /var/opt/hicar7-recv/openhc-identity.json \
+    --identity /var/opt/hicar7-recv/current/openhc-identity.json \
     --port 41000 \
     --capture /tmp/hicar7-capture.h264
 ```

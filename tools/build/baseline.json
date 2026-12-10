@@ -3,7 +3,7 @@
   "cpp_checks": 25106,
   "cpp_cases": 686,
   "app_checks": 457,
-  "install_dryrun_checks": 47,
+  "install_dryrun_checks": 52,
   "app_link_checks": 13,
   "vectors": 316
 }

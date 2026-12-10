@@ -96,5 +96,5 @@ run 'wget -q -S -O /dev/null -T 20 https://github.com/1031527554/id7HC/releases/
 run 'curl -sS -m 30 https://github.com/1031527554/id7HC/releases/download/catalog/catalog.json 2>&1 | head -12'
 
 say ""
-say "把上面整段贴回来即可定位。判据：① 没有 mguProvides → 应用装不上（先更新 mgu-render ≥0.6.29）；"
+say "把上面整段贴回来即可定位。判据：① 没有 mguProvides → 应用装不上（这台车上的 mgu-render 该有它，最早 0.3.0 起就有；先确认版本与 component.json）；"
 say "④ 里出现 needs a renderer / download does not match / 403/404 → 分别对应能力缺失、资产不符、源或网络不通。"

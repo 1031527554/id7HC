@@ -84,6 +84,10 @@ js_check "应用清单（与上游对照）" tools/app/check-app-manifest.js
 js_check "中文字模覆盖（UI + 服务日志字面量）" tools/app/check-cjk-coverage.js
 js_check "工具清单+产物（与上游对照）" tools/build/check-component-manifest.js
 js_check "发布布局（产物与 catalog 并排）" tools/pack/check-repo-layout.js
+# mgu-repo.json（分支通道的仓库描述 + 人读 service 块）：**此前没有任何门禁** ✗ ⇒ 2026-12-10 补。
+# 守住三件事：条目 version ↔ 各自清单一致、app 的 requires ↔ 我们自己的 tool 条目一致、
+# tool 的 service 块 ↔ 随包 unit 逐条一致（含 `After=` 两向集合相等）。
+js_check "mgu-repo.json（条目/依赖/unit 三方一致）" tools/pack/check-repo-manifest.js
 js_check "起网短码一致" tools/app/check-wifi-codes.js
 # 文档与代码一致：防止"XX 还没做/未移植"这类断言在代码做完之后留在文档里 ✗
 #（本仓库实测清过 20 处 —— 例如"hisight 还没移植"✗ 而 `src/hisight/` 有 19 个文件 ✓）。

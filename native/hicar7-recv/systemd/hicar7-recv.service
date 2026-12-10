@@ -6,6 +6,11 @@ Description=HiCar receiver (protocol, media, input) for BMW iDrive 7
 # 也**不要**写 `Before=oap-mainapp.service`——上游从不提这个 unit 名（`oap-mainapp` 是路径，不是服务名），
 # 那是我们自己编的；真正的启动关系由下面的 WantedBy=oapcontroller.service 表达。
 After=winston.service local-fs.target
+# **`/var/opt` 是车机上的独立分区**（m0 实测 `/dev/mmcblk0p10 on /var/opt`），而我们的可执行文件与身份文件
+# 都在 `/var/opt/hicar7-recv/current/` 下面 ⇒ 必须声明挂载依赖，否则开机时可能抢在挂载之前起，ExecStart 找不到文件 ✗。
+# 上游每个跑在 /var/opt 的工具都这么写：`idrive7-renderd.service:5`、`mgu-uplink.service:3`、
+# `cluster-render.service:4`，以及 Store 自己生成的服务单元（`mgu-updater/js/sources.js:837`）✓。
+RequiresMountsFor=/var/opt
 
 [Service]
 Type=simple
@@ -26,6 +31,13 @@ Environment=HICAR7_WIFI_LOCAL_IP=
 # 只有确实要让无线"接管无线电"（期间 CarPlay 暂停）时才填 `--wifi-take-radio`
 Environment=HICAR7_WIFI_TAKE_RADIO=
 # current/ 是 mgu-deploy 维护的稳定链接，指向当前安装的版本
+# ⚠️ **`--identity` 必须走 `current/`**（2026-12-10 修）：mgu-deploy 把 `component.json` 的 `files[]` 逐个放进
+#   `/var/opt/hicar7-recv/versions/<版本>/`，工具**根目录下只有 `current` 这一个软链**（`deploy/unit/mgu-deploy.js`
+#   的 installTool/placeVersion；`deploy/README.md:437`"files installed under /var/opt/<id>/versions/<version>/"）。
+#   写成 `/var/opt/hicar7-recv/openhc-identity.json`（根目录）**车机上根本不存在** ✗ ⇒ 服务启动读到 ENOENT 就
+#   退出 2、`Restart=always` 反复重启（假根实测已复现：根目录那份不存在、`current/` 那份在 ✓）。
+#   `--trust` / `--pin-file` 留在工具根目录是对的：那是**运行期自己创建**的可写状态（不是随包的文件），
+#   工具根目录本身一定存在；如果把身份文件也写成根目录就错了 —— 它是随包装进 versions/ 的 ✓。
 # 麦克风（车机 → 手机上行）**默认不开** ✓：下面 ExecStart 里**没有** `--mic`。
 # 要开：在 /etc/default/hicar7-recv 之外，把 `--mic --mic-device plughw:0,2` 追加到本行 ExecStart
 # （`--mic-device` 可省，默认就是 plughw:0,2）。**只在采集真的能用时才会对外声明麦克风** ✓ ——
@@ -40,7 +52,7 @@ ExecStart=/var/opt/hicar7-recv/current/hicar7-recv --serve --relisten --wireless
     --wifi-passphrase "${HICAR7_WIFI_PSK}" \
     --wifi-local-ip "${HICAR7_WIFI_LOCAL_IP}" \
     $HICAR7_WIFI_TAKE_RADIO \
-    --identity /var/opt/hicar7-recv/openhc-identity.json \
+    --identity /var/opt/hicar7-recv/current/openhc-identity.json \
     --trust /var/opt/hicar7-recv/trust.bin \
     --pin-file /var/opt/hicar7-recv/pin \
     --wifi-keep-hotspot \

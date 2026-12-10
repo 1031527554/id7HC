@@ -134,10 +134,32 @@ ro 'systemctl is-enabled hicar7-recv hicar7-recv-fw 2>&1'
 ro 'systemctl is-active hicar7-recv hicar7-recv-fw 2>&1'
 ro 'systemctl cat hicar7-recv 2>/dev/null | grep -E "ExecStart|RuntimeDirectory|Restart"'
 ro 'ls -l /run/hicar7-recv/ 2>/dev/null'
+# 身份文件在 **current/ 下**（随包文件都装进 versions/<版本>/，根目录只有 current 这个软链）；
+# 单元里 --identity 也照此写 ⇒ 这里逐条核对"单元引用的路径是不是真的存在" ✓。
+ro 'ls -l /var/opt/hicar7-recv/ /var/opt/hicar7-recv/current/ 2>/dev/null | head -20'
 if command -v systemctl >/dev/null 2>&1 && systemctl cat hicar7-recv >/dev/null 2>&1; then
   ok "工具组件已安装（hicar7-recv 单元存在）"
+  if [ -r /var/opt/hicar7-recv/current/openhc-identity.json ]; then
+    ok "身份文件在 current/ 下（单元 --identity 指的就是这里）✓"
+  else
+    bad "current/openhc-identity.json 不存在 ⇒ 服务会退出 2（身份文件没随包落位：重装 tool 包）"
+  fi
 else
   warn "工具组件尚未安装（hicar7-recv 单元不存在）——阶段 2 才需要"
+fi
+
+section "2b. 无线静态配置（/etc/default/hicar7-recv）—— 只读"
+# 无线模式的参数都从这个文件来（单元用 EnvironmentFile=-/etc/default/hicar7-recv + 空默认值）。
+# **不写它就一定走有线** ✓（安全默认），但**无线永远不会被触发** ✗ ⇒ 想用无线必须写它。
+ro 'cat /etc/default/hicar7-recv 2>/dev/null | sed -e "s/^/    /" | head -20'
+if [ -f /etc/default/hicar7-recv ]; then
+  if grep -qE '^[^#]*HICAR7_BLUETOOTH=[0-9A-Fa-f]{2}:[0-9A-Fa-f]{2}:' /etc/default/hicar7-recv 2>/dev/null; then
+    ok "/etc/default/hicar7-recv 里有合法的 HICAR7_BLUETOOTH ⇒ 无线可被触发 ✓"
+  else
+    warn "/etc/default/hicar7-recv 在，但**没有**合法的 HICAR7_BLUETOOTH ⇒ 无线不会被触发（会退回有线）"
+  fi
+else
+  warn "没有 /etc/default/hicar7-recv ⇒ 服务走**有线**（安全默认 ✓）；要无线请照包内 hicar7-recv.default.example 写一份"
 fi
 
 section "3. 防火墙：端口放行与计数"
@@ -296,16 +318,37 @@ fi
 say "    说明：应用包是 **build: unit**，由车机 updater **用车上 donor 的 oap-sdk 在车机上构建**（11-07 装 Store 时用的是 ts_diagnostic_service@4.20.2）；上面只列出候选，具体由 updater 自己选 ✓"
 
 # ── 前置能力：renderer ——**我们应用安装的硬前提**（应用声明 `mguNeeds: ["renderer"]`）。
-#    上游是在 **mgu-render 0.6.29** 那一版才加上 `mguProvides: "renderer"` 的
-#    （`git log -S mguProvides` → 37702a8 / f41dceb，2026-12-04 在 src/mgu-store 里核实 ✓），
-#    所以**更旧的 mgu-render 会让应用安装被 Store 直接拒绝**（`… needs a renderer: install … first`）✗。
+#    ⚠️ **更正（2026-12-10）**：本段以前写"上游在 mgu-render 0.6.29 才加上 `mguProvides: "renderer"`"✗ ——
+#    那是当时**浅克隆**造成的误读（`37702a8` 只是该文件在浅历史里首次出现的位置）。在**全量**历史里，
+#    `mgu-render/component.json` 从仓库第一个提交（e9da2bd，0.3.0，2026-10-27）**就有** `mguProvides: "renderer"`，
+#    0.6.12 / 0.6.25 / 0.6.26 全都有 ✓。与"能力声明"配套的**安装端**支持是 **mgu-deploy/mgu-updater 0.4.0**
+#    （`deploy/CHANGELOG.md` 的 "Capabilities: a tool's mguProvides"），实车 0.8.36 ✓ 满足。
+#    所以这里判**两件事**：① 声明了 `renderer`（否则 Store 拒绝：`… needs a renderer: install … first`）
+#    ② 版本够我们用（NV12 ≥0.6.24、整屏 touch_area ≥0.6.25、多指 ≥0.6.21、grab 部件 ≥0.6.22、alive() ≥0.6.26）。
+#    只读：只读 component.json 的 version/mguProvides 两行。
 renderer_json=/var/opt/mgu-render/current/component.json
 if [ -f "$renderer_json" ]; then
   renderer_ver=$(grep -o '"version"[[:space:]]*:[[:space:]]*"[^"]*"' "$renderer_json" 2>/dev/null | head -1 | grep -o '[0-9][0-9.]*')
   if grep -q 'mguProvides' "$renderer_json" 2>/dev/null && grep -q 'renderer' "$renderer_json" 2>/dev/null; then
     ok "mgu-render 声明了 renderer 能力（version=${renderer_ver:-?}）⇒ 我们的**应用**可以装 ✓"
+    # 版本够不够我们用：拆成 major/minor/patch 三个十进制整数比（不用 $(( )) —— 车机是 busybox，避免前导 0 的进制坑）
+    v3=$(printf '%s' "${renderer_ver:-}" | sed -n 's/^\([0-9][0-9]*\)\.\([0-9][0-9]*\)\.\([0-9][0-9]*\).*/\1 \2 \3/p')
+    if [ -n "${v3:-}" ]; then
+      set -- $v3
+      enough=no
+      if [ "$1" -gt 0 ]; then enough=yes; fi
+      if [ "$1" -eq 0 ] && [ "$2" -gt 6 ]; then enough=yes; fi
+      if [ "$1" -eq 0 ] && [ "$2" -eq 6 ] && [ "$3" -ge 26 ]; then enough=yes; fi
+      if [ "$enough" = yes ]; then
+        ok "renderer 版本 ${renderer_ver} ≥ 0.6.26 ⇒ 我们要的 NV12/整屏触摸区/多指/控制器分部件/alive() 都有 ✓"
+      else
+        warn "renderer 版本 ${renderer_ver} < 0.6.26：投屏能力可能不全（NV12 ≥0.6.24、整屏 touch_area ≥0.6.25、alive() ≥0.6.26）。**不阻塞安装**（有线路径仍能跑），但要 60fps/整屏触摸就先把 mgu-render 更新到 ≥0.6.26"
+      fi
+    else
+      warn "读不出 renderer 版本号（原文 '${renderer_ver:-}'）⇒ 人工确认 ≥0.6.26"
+    fi
   else
-    bad "mgu-render **没有**声明 mguProvides=renderer（version=${renderer_ver:-?}）⇒ 我们的**应用会被 Store 拒绝** ✗；先在 Store 里把 mgu-render 更新到 **≥0.6.29**"
+    bad "mgu-render **没有**声明 mguProvides=renderer（version=${renderer_ver:-?}）⇒ 我们的**应用会被 Store 拒绝** ✗；先确认这台车上的 mgu-render 是哪个版本（该声明从最早的 0.3.0 就有）"
   fi
 else
   warn "没找到 $renderer_json —— 无法判断 renderer 能力（应用可能装不上；先确认车机上有 mgu-render）"
@@ -323,6 +366,27 @@ if [ -e /lib64/ld-linux-x86-64.so.2 ]; then
   say "    顺带：/lib64/ld-linux-x86-64.so.2 也存在（两种路径都能用 ✓）"
 else
   say "    顺带：/lib64/ld-linux-x86-64.so.2 不存在 —— 这正是最初装 tool 失败的原因 ✓（构建已改用 /lib/…）"
+fi
+# 我们产物实测的 NEEDED = libm.so.6 / libc.so.6 / ld-linux-x86-64.so.2 / libpthread.so.0 / libdl.so.2
+# （`sh tools/target-build/verify-elf.sh native/hicar7-recv/build/hicar7-recv` 复现）。只读核对它们都在：
+# 缺任何一个，服务在 check/启动阶段就会 `not found`（与最初的解释器那一次同类 ✗）。libm 属"glibc 常规组成、低风险"，
+# 但 M0 从未列过共享库清单 ✗ ⇒ 这里补上，上车一次就能定论。
+ro 'ldconfig -p 2>/dev/null | grep -E "libm\.so|libc\.so|libpthread\.so|libdl\.so" | head -8'
+libs_missing=''
+for lib in libm.so.6 libc.so.6 libpthread.so.0 libdl.so.2; do
+  found_lib=0
+  for d in /lib /lib64 /usr/lib /usr/lib64 /lib/x86_64-linux-gnu /usr/lib/x86_64-linux-gnu; do
+    [ -e "$d/$lib" ] && found_lib=1 && break
+  done
+  if [ "$found_lib" -eq 0 ] && command -v ldconfig >/dev/null 2>&1 && ldconfig -p 2>/dev/null | grep -q "$lib"; then
+    found_lib=1
+  fi
+  [ "$found_lib" -eq 0 ] && libs_missing="$libs_missing $lib"
+done
+if [ -z "$libs_missing" ]; then
+  ok "我们产物要的四个共享库都在（libm.so.6 / libc.so.6 / libpthread.so.0 / libdl.so.2）✓"
+else
+  bad "缺共享库：$libs_missing ⇒ 我们的二进制跑不起来（构建形态或车机 libc 布局要复核）"
 fi
 
 found_deploy=0

@@ -3,6 +3,9 @@ Description=HiCar receiver: firewall allow for the phone-facing control port
 # 文件系统就绪后再动防火墙；排在应用控制器之前，让应用起来时端口已经放行
 After=local-fs.target
 Before=oapcontroller.service
+# `/var/opt` 是车机上的独立分区（m0 实测 /dev/mmcblk0p10），而 fw.sh 在 /var/opt/hicar7-recv/current/ 下
+# ⇒ 声明挂载依赖，别抢在挂载之前跑（ExecStart 会找不到脚本）。上游同体系工具都这么写。
+RequiresMountsFor=/var/opt
 
 [Service]
 Type=simple

@@ -1,7 +1,7 @@
 {
   "id": "hicar7-recv",
   "kind": "tool",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "title": "HiCar receiver",
   "description": "Receives HiCar from a Huawei phone: protocol, media and input for iDrive 7 head units",
   "mguHmi": ["ID7"],

@@ -17,8 +17,12 @@
 namespace hicar7::service {
 
 struct ServeOptions {
-  // 车机上的默认位置：身份文件由安装者放到工具的私有目录（不进仓库）。
-  std::string identity_path = "/var/opt/hicar7-recv/openhc-identity.json";
+  // 车机上的默认位置。⚠️ **必须在 `current/` 下**（2026-12-10 修）：随包发的文件由 mgu-deploy 放进
+  // `/var/opt/hicar7-recv/versions/<版本>/`，工具根目录下**只有 `current` 这一个软链**
+  // （`deploy/unit/mgu-deploy.js` 的 installTool/placeVersion；`deploy/README.md:437`）⇒ 写成根目录
+  // 在车机上必然 ENOENT、服务退出 2 并反复重启 ✗（假根安装实测：根目录那份不存在、current/ 那份在 ✓）。
+  // 下面的 trust_path/pin 是**运行期创建**的可写状态，留根目录是对的（工具根目录一定存在）。
+  std::string identity_path = "/var/opt/hicar7-recv/current/openhc-identity.json";
   // 信任库（免码回连的持久化）。文件不存在 = 首次运行；损坏/版本不认识 → 启动失败，**不**静默清空。
   std::string trust_path = "/var/opt/hicar7-recv/trust.bin";
   std::string control_path = "/run/hicar7-recv/control.sock";

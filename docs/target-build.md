@@ -191,8 +191,22 @@ hicar7-probe-zigwin-glibc227-strip           441472     432K       438536       
 | glibc ≤2.27 | ✅ 最高 **2.17** | ✅ 最高 **2.17** |
 | ≤16 MiB | ✅ 432 KB | ✅ 1.5 MB |
 | 在 glibc 2.27 上运行 | ✅（容器内实跑） | ✅（容器内实跑） |
-| 额外运行时依赖 | libc / libpthread / libdl（车机都有） | libc / libpthread / ld（车机都有） |
+| 额外运行时依赖 | libc / **libm** / libpthread / libdl（车机都有；**libm 见下**） | libc / libpthread / ld（车机都有） |
 | 不依赖车机 libstdc++ | ✅（libc++ 静态链入） | ✅（`-static-libstdc++`） |
+
+> ⚠️ **NEEDED 列表要按构建形态看，别沿用旧日志**（2026-12-10 补）：上面 §2.1 那段 `NEEDED: libc / ld-linux /
+> libpthread / libdl` 是**当时那次探针构建**的日志；**当前服务产物**（`native/hicar7-recv/build/hicar7-recv`，
+> 由 `build-service-zig.sh` 出）实测是：
+>
+> ```
+> NEEDED: libm.so.6 / libc.so.6 / ld-linux-x86-64.so.2 / libpthread.so.0 / libdl.so.2
+> MAX_GLIBC=GLIBC_2.25（≤ 车机 2.27 ✓，符号版本用 getrandom）
+> ```
+>
+> `libm.so.6` **随 glibc 2.27 一起在车机上**（该发行版 glibc 的常规组成），属**低风险**；但如实记一笔：
+> **车机上目前没有 `libm.so.6` 存在性的只读证据** ✗（M0 探测没有列共享库清单）。⇒ 已把加载器/共享库一项
+> 加进 `tools/car/probe-readonly.sh` 的**动态加载器段**（顺带 `ldconfig -p | grep` 关键库名），上车一次核对即可 ✓。
+> 复现命令：`sh tools/target-build/verify-elf.sh native/hicar7-recv/build/hicar7-recv`（它会打印 NEEDED 与 MAX_GLIBC ✓）。
 
 ## 7. 推荐
 

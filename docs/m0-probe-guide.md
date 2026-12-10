@@ -13,7 +13,7 @@
 > 装好工具与身份文件后，正式模式（离车侧已验证到"服务真的跑起编排器"这一步）：
 >
 > ```sh
-> /var/opt/hicar7-recv/hicar7-recv --serve --identity /var/opt/hicar7-recv/openhc-identity.json \
+> /var/opt/hicar7-recv/current/hicar7-recv --serve --identity /var/opt/hicar7-recv/current/openhc-identity.json \
 >     --port 41000 --capture /tmp/hicar7-capture.h264
 > ```
 >

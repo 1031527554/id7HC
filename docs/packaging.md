@@ -1,11 +1,13 @@
 # Store 打包骨架与离线验证（M1/M7 交接件）
 
-- 日期：2026-11-26
-- 对应里程碑：M7 的**离车部分**（打包形态与字段正确性）；上车安装仍要等 M2 有可用服务后
+- 日期：2026-11-26（**2026-12-10 复核更新**：产物/版本/计数与当前代码对齐）
+- 对应里程碑：M7 的**离车部分**（打包形态与字段正确性）；**上车安装与验收仍未做**（见 [`on-car-runbook.md`](on-car-runbook.md)）
 - 上游依据：mgu-store `docs/PUBLISHING.md`、`deploy/README.md`「Artifacts」、`native/mgu-updater/js/sources.js`（只读引用）
 
-> ⚠️ **现在不要把 hicar7-recv 装到车上**：服务目前只是骨架（无参数时受监控空转，`--selftest` 自检通过），
-> 装上去没有实际功能，还会占一个 tool 槽位。`mgu-repo.json` 里已标 `optional: true`。
+> ⚠️ **服务已经不只是骨架了**（2026-12-10 更正）：正文第 1 节曾写"现在不要把 hicar7-recv 装到车上（服务只是骨架）"✗ ——
+> 那是 M2 之前的判断，早已过期：服务现在有真协议栈/硬解/音频/无线与 `--serve` 长驻入口，`--selftest` 只是它的一种模式。
+> **当前真正的门槛是"还没在真车上验收"** ✓，不是"没功能"。装机路径、判据与"什么算假通过"见
+> [`on-car-runbook.md`](on-car-runbook.md)；`mgu-repo.json` 的 `optional: true` 保留（意味着**不预选、不影响别的组件更新** ✓）。
 
 ## 1. 本仓库提供什么
 
@@ -27,33 +29,54 @@
 
 ```powershell
 cd hicar-id7\src\mgu-store            # 上游 checkout，只读使用
+# 身份文件**必须**先在组件目录里（打包器会拒：`hu: hicar7-recv: openhc-identity.json is missing`）——
+# 它来自仓库外（`$env:HICAR7_IDENTITY`），打包器把它作为 `files/openhc-identity.json`（0600）打进包，
+# 打完由 `make-dist.ps1` 的 finally 立刻删掉 ⇒ 仓库里永远没有它 ✓。
 node deploy/hu artifact C:\...\hicar-id7\native\hicar7-recv --out C:\...\hicar-id7\tools\pack\out
 ```
 
-原始输出：
+原始输出（2026-12-10 在 WSL + 便携 node 上实跑原样抄录）：
 
 ```
-C:\Users\<本机用户目录>\Documents\deepseek-harness\default-workspace\hicar-id7\tools\pack\out\hicar7-recv@0.1.1.tgz
-97bfbe69d2ca8b88489b7c80dca9325055eb9e2fa7ecf729c3accf163070af71
+/mnt/c/Users/.../hicar-id7/tools/pack/out/hicar7-recv@0.1.2.tgz
+2ef7458e8cbb008d3fb12e2275f1eefc2c26486ef30f03ef70283323b2e74e2e
 ```
+
+> ⚠️ **两处更正（2026-12-10）**：① 本段以前抄的 `97bfbe69…` 是**仓库里那份 0.1.0 旧包**
+> （`tools/pack/out/hicar7-recv@0.1.0.tgz`）的 sha256，不是当前产物 ✗；② 以前的文件清单是旧二进制时代的
+> （223,608 B / NOTICE 583 B）✗。**别把这一类数字当常量**：tool 包里嵌的是编译产物，每次重建都会变（见 §6.1 可重复性那条）。
 
 产物内容（`tar -tvzf`，与 `deploy/README.md:367-368` 的约定一致）：
 
 ```
--rw-r--r-- 0/0     654  component.json
--rw-r--r-- 0/0     583  files/NOTICE
--rwxr-xr-x 0/0  223608  files/hicar7-recv     ← 车机目标 ELF，220 KB，MAX_GLIBC=2.16
+-rw-r--r-- 0/0            1689  component.json
+-rw-r--r-- 0/0           35149  files/LICENSE
+-rw-r--r-- 0/0             616  files/NOTICE
+-rwxr-xr-x 0/0            3290  files/check.sh
+-rwxr-xr-x 0/0            4369  files/fw.sh
+-rwxr-xr-x 0/0         2116496  files/hicar7-recv     ← 车机目标 ELF，MAX_GLIBC=GLIBC_2.25，解释器 /lib/ld-linux-x86-64.so.2
+-rw-r--r-- 0/0            4702  files/hicar7-recv.default.example
+-rw------- 0/0             420  files/openhc-identity.json
+-rw-r--r-- 0/0            1003  units/hicar7-recv-fw.service
+-rw-r--r-- 0/0            5627  units/hicar7-recv.service
 ```
 
-服务二进制自身的证据（`build-service-zig.sh` 打印）：
+服务二进制自身的证据（`native/hicar7-recv/build-service-zig.sh` 实跑打印）：
 
 ```
-hicar7-recv 0.1.1
-selftest: ok (0.1.0)
-size_human: 220K
-MAX_GLIBC=GLIBC_2.16
+hicar7-recv 0.1.2
+selftest: ok (0.1.2)
+size_bytes: 2116496
+size_human: 2.1M（`file` 报 **stripped** —— `-Wl,-s` 生效；包内就是这一份，与上面 tar 列表的 2116496 一致 ✓）
+Requesting program interpreter: /lib/ld-linux-x86-64.so.2
+MAX_GLIBC=GLIBC_2.25
+VERDICT(interp): OK（车机实测存在的加载器路径）
 VERDICT: OK（<= GLIBC_2.27）
 ```
+
+> 这两段是**原文抄录**（2026-12-10 在 WSL 上实跑 `build-service-zig.sh` 与 `tools/target-build/verify-elf.sh` 得到）。
+> 数值会随代码变化——**别把这里的字节数当成长期常量**：`validate-catalog.js` 与 `check-doc-consistency.js` 的 R4c 会用
+> 磁盘上的真实产物核对文档里写的尺寸 ✓。
 
 ## 3. 字段逐条对照上游校验代码（离线可证）
 
@@ -84,24 +107,33 @@ VERDICT: OK（<= GLIBC_2.27）
 
 ## 4. 还缺什么（必须补，且有明确负责阶段）
 
-| 缺口 | 影响 | 谁来补 |
+> ⚠️ **本节是 2026-11-26 的历史缺口表**。其中**已补齐**的四项在 2026-12-10 复核时逐条实测确认存在（见每行状态列）；
+> 只剩"实机确认 `insertionStateId`"一条真正还开着（要上车才能定）✓。
+
+| 缺口 | 影响 | 状态（2026-12-10 复核） |
 |---|---|---|
-| `package/rhmiData/uiDescriptions/ID7/{application.xml,uiDescription.json}` | 没有它们 app manager 不会注册入口点，**tile 不出现** | M7；这两个是**生成物**（上游同量级约 9 KB / 25 KB），应复用 `idrive7-apps` 的 `kit/tools/build.py` 由 `app.json` 生成，或按我们自己的注册结构生成 |
-| `variantGroups/Common/texts`（`SID_HICAR7_TITLE` 等字符串） | 入口点没有标题 | M7（同上，随生成器产出） |
-| `insertionStateId` 等菜单插入参数 | 现在是上游示例值 20974，**可能在菜单里插错位置或不可见** | M7，必须在实机确认 |
-| 发布通道的 `units[]` | 走 releases/catalog 时单元要写进 tool kit（`deploy/README.md:368`） | M7；现在只走分支通道（`service` 现场合成） |
-| `catalog.json`（schema 2） | 给"不想加源"的车主 | M7，用 `release/release.js` 或手写 |
-| `npm-shrinkwrap.json` | 缺失时 deploy 会补空的（`deploy/README.md:479-486`） | M7 建议补真实内容 |
-| 服务真功能 | 现在只有 `--version`/`--selftest`/空转 | M2 起 |
-| **服务必须以 root 运行** | `DynamicUser` 的 uid 既不是应用 uid、也不是 root/`nobody`，**渲染器会拒绝它的视频帧文件**（`mgu-render/PROTOCOL.md:157-163`） | 已改：`mgu-repo.json` 的 `service.user` = `root`（见 [`media-input-path.md`](media-input-path.md) §4.3） |
-| **渲染器 ≥0.6.26** | 装机是 0.6.12：缺 NV12(≥0.6.24)、整屏触摸区(≥0.6.25)、多指(≥0.6.21)、控制器分部件(≥0.6.22)、`alive()`(0.6.26) | M3 前用 Store 升级；写进依赖与用户文档 |
+| `package/rhmiData/uiDescriptions/ID7/{application.xml,uiDescription.json}` | 没有它们 app manager 不会注册入口点，**tile 不出现** | ✅ **已产出**（`apps/hicar7_app/tools/gen_rhmi.js` 生成；`test_rhmi.js` 断言与参照 app 的字段形状一致） |
+| `variantGroups/Common/texts`（`SID_HICAR7_TITLE` 等字符串） | 入口点没有标题 | ✅ **已产出**（**37 个 locale**，由 `tools/locales.js` 生成） |
+| `insertionStateId` 等菜单插入参数 | 现在是上游示例值 20974，**可能在菜单里插错位置或不可见** | ⏳ **仍开着**：值取自参照 app（`gen_rhmi.js` 的 `STATE_ID=20974` 且与 `application.json` 交叉断言 ✓），**是否在本车菜单里插对位置只能上车看** ✓ |
+| 发布通道的 `units[]` | 走 releases/catalog 时单元要写进 tool kit（`deploy/README.md:368`） | ✅ **已满足**：`dist/hicar7-recv@0.1.2.tgz` 里就有 `units/hicar7-recv.service` 与 `units/hicar7-recv-fw.service`（见 §2 的 tar 列表） |
+| `catalog.json`（schema 2） | 给"不想加源"的车主 | ✅ **已有**（仓根 + `dist/catalog.json` 逐字节一致，由 `tools/pack/check-repo-layout.js` 守） |
+| `npm-shrinkwrap.json` | 缺失时 deploy 会补空的（`deploy/README.md:479-486`） | ✅ **已有**（`apps/hicar7_app/package/npm-shrinkwrap.json`；`check-app-manifest.js` 断言它的 version 与 `mgu-app.json` 一致） |
+| 服务真功能 | 现在只有 `--version`/`--selftest`/空转 | ✅ **早已不是**：有 `--serve` 长驻入口（协议/媒体/输入/音频/无线）与 `--wireless`/`--check-radio`/`--selfcheck` 等模式；**没在真车上验收 ≠ 没功能** ✓ |
+| **服务必须以 root 运行** | `DynamicUser` 的 uid 既不是应用 uid、也不是 root/`nobody`，**渲染器会拒绝它的视频帧文件**（`mgu-render/PROTOCOL.md:157-163`） | 已改：`mgu-repo.json` 的 `service.user` = `root`，单元里也是 `User=root`（见 [`media-input-path.md`](media-input-path.md) §4.3） |
+| **渲染器 ≥0.6.26** | 装机是 0.6.12：缺 NV12(≥0.6.24)、整屏触摸区(≥0.6.25)、多指(≥0.6.21)、控制器分部件(≥0.6.22)、`alive()`(0.6.26) | ✅ **车机已是 0.6.26**（m0 实测 `/var/opt/mgu-render/current -> versions/0.6.26`），**满足功能门槛、不必升级**；⚠️ 旧说法"≥0.6.29 才加 `mguProvides: renderer`"**是错的**（见 [`handoff.md`](handoff.md) §11.4） |
 
-## 5. 实机验收路径（等 M2 之后）
+## 5. 实机验收路径
 
-1. `Add source` → 我们的仓库 → 选分支 → 组件应列出 `hicar7-recv`（tool）与 `hicar7_app`（app），
+> 本节是**简版**；正式操作单是 [`on-car-runbook.md`](on-car-runbook.md)（逐条判据 + "什么算假通过" ✓）。
+> ⚠️ **源别选分支** ✗（2026-12-10 更正）：本仓库的 tool 二进制在 `native/hicar7-recv/build/` 且 `build/` 不入库 ⇒
+> 分支通道必然报 `is missing`；请走 **Releases** 通道（Store → Add source 填 `1031527554/id7HC` → 选 `Releases`）。
+
+1. `Add source` → 选 **`Releases`** → 组件应列出 `hicar7-recv`（tool）与 `hicar7_app`（app），
    且标注 `ID7`；不是 iDrive 8 的机器上应**列出但不安装**并说明原因。
-2. 先只装 `hicar7-recv`，重启后确认：`systemctl status` 里单元存在、进程在跑、
-   `mgu-recv --selftest` 返回 0；再确认**车机没有重启循环**（safe mode 名单、crash 名单）。
+2. 先只装 `hicar7-recv`，**重启一次车机**后确认：`systemctl status` 里两个单元存在、进程在跑；
+   再确认**车机没有重启循环**（safe mode 名单、crash 名单）。⚠️ "装完那一刻是 `inactive`"**属预期** ✓
+   （新工具的单元要等 `recmgr` 在开机时读到条目，见 [`handoff.md`](handoff.md) §11.3）。
+   要跑一次自检就用**包内**的 `check.sh`（它按 `current/` 找二进制 ✓）：`/var/opt/hicar7-recv/current/check.sh`。
 3. 再装 app：确认 **tile 出现**、能打开入口点、能读到服务的状态。
 4. 最后测**任意顺序更新**（mgu-store `AGENTS.md:33-44`）：只更新被改的组件、重启后 Store 有 tile、其余仍可更新。
 
@@ -136,8 +168,8 @@ node tools/pack/check-repo-layout.js
 
 | 产物 | 形态 | 说明 |
 |---|---|---|
-| `hicar7-recv@0.1.1.tgz` | tool kit（`component.json` + `files/`） | 由 mgu-store 的 `deploy/hu artifact` 打包，非我们自制格式 |
-| `hicar7_app@0.1.1.tgz` | OAP **源码包**（`build: "unit"`） | app 目录原样打包：根上有 `mgu-app.json`、`package/`、`src/`、`lib/` |
+| `hicar7-recv@0.1.2.tgz` | tool kit（`component.json` + `files/`） | 由 mgu-store 的 `deploy/hu artifact` 打包，非我们自制格式 |
+| `hicar7_app@0.1.2.tgz` | OAP **源码包**（`build: "unit"`） | app 目录原样打包：根上有 `mgu-app.json`、`package/`、`src/`、`lib/` |
 
 > ⚠️ **`package/manifest.json` 是硬要求**（2026-12-08 车上实测）：车机 AppManager 装应用时找它，缺了就
 > `No manifest.json found. Abort installation; nothing is installed` ✗ —— 我们此前按"链接器 `unknown: null`"判过
@@ -152,10 +184,14 @@ node tools/pack/check-repo-layout.js
 
 ```
 catalog ok: schema 2, 2 component(s)
-  ok hicar7-recv 0.1.1  kind=tool  hmi=["ID7"]  requires={"mgu-deploy":"0.7.0"}  size=233877
-  ok hicar7_app  0.1.0  kind=app   hmi=["ID7"]  requires={"hicar7-recv":"0.1.0"}  build=unit  needs=["renderer"]  size=23738
+  ok hicar7-recv 0.1.2  kind=tool  hmi=["ID7"]  requires={"mgu-deploy":"0.7.0"}  size=940775
+  ok hicar7_app  0.1.2  kind=app   hmi=["ID7"]  requires={"hicar7-recv":"0.1.2"}  build=unit  needs=["renderer"]  size=127718
 catalog 与产物一致：OK
 ```
+
+> ⚠️ **更正（2026-12-10）**：本段以前写 `hicar7-recv 0.1.1 / size=233877` 与 `hicar7_app 0.1.0 / size=23738` ✗ ——
+> 那是旧一轮的产物尺寸。现在的实测值就是上面这两行（`node tools/pack/validate-catalog.js` 实跑原样抄录），
+> **文档里的尺寸由 R4c 门禁对着磁盘产物核对**，再写错会红 ✓。
 
 - 校验用的是**上游自己的 `native/mgu-updater/js/catalog.js`**（不是我们另写一套规则）——它拒绝即代表车机会拒绝。
 - **可重复性的准确范围（2026-11-26 修正）**：
@@ -170,12 +206,20 @@ catalog 校验只证明"哈希对得上"，证明不了"它装得上、也卸得
 时它对着普通目录干活，不挂载、不真调 systemctl）。
 
 ```powershell
-node tools\build\install-dryrun.js              # 默认用 dist\hicar7-recv@0.1.1.tgz
+node tools\build\install-dryrun.js              # 默认用 dist\hicar7-recv@0.1.2.tgz
 ```
 
-**实测（Linux/WSL）**：`47 of 47 checks ok`。其中 unit 的 enable 目标是 **`oapcontroller.service`**（iDrive 7 的约定：我们的工具服务挂在应用控制器上，见 mgu-deploy 对自己 mgu-renderd.service 的描述——"enabled for oapcontroller.service"）；挂 `multi-user.target` 会让服务与应用控制器的启动次序脱钩，车上表现为"应用在跑、服务还没起来" —— `install` 退出码 0、三个文件按声明落位且**执行位正确**、
-**unit 装到 `etc/systemd/system` 并 enable 到 `multi-user.target.wants`**、**recmgr 白名单加入 `hicar7-recv`**、
+**实测（Linux/WSL）**：`52 of 52 checks ok`。其中 unit 的 enable 目标是 **`oapcontroller.service`**（iDrive 7 的约定：我们的工具服务挂在应用控制器上，见 mgu-deploy 对自己 mgu-renderd.service 的描述——"enabled for oapcontroller.service"）；挂 `multi-user.target` 会让服务与应用控制器的启动次序脱钩，车上表现为"应用在跑、服务还没起来" —— `install` 退出码 0、`component.json` 的 **7 个文件全部按声明落位且执行位正确**、
+**两个 unit 都装到 `etc/systemd/system` 并 enable 到 `oapcontroller.service.wants/`**、**recmgr 白名单加入 `hicar7-recv`（含 `hicar7-recv-fw`）**、
 `status --json` 里该组件的 `units[0].enabled == "enabled"`、`uninstall` 退出码 0 且**文件/unit/recmgr 条目全部清掉**。
+
+> ⚠️ **一处更正（2026-12-10）**：本段以前写"enable 到 `multi-user.target.wants`"✗ —— 那是**早期**的写法。
+> 现在两个 unit 都 enable 到 **`oapcontroller.service.wants/`**（假根实测：该目录下两个软链都在 ✓），
+> 而且**只**在那个目录下；`multi-user.target.wants` 里只有 `mgu-deploy-safe-mode.service`（上游自己的 ✓）。
+>
+> 2026-12-10 还新增了 **5 条断言**（52 = 47 + 5）：从**装上去的 unit 文件**里抠出每条 `/var/opt/hicar7-recv/…` 路径，
+> 逐条对照落位树 —— `current/…` 必须真的存在；**根目录下的随包文件 = 直接 FAIL**（这正是"`--identity` 指错目录"那个坑的形态）；
+> 根目录下的其它路径只允许白名单（`trust.bin` / `pin`，都是运行期自己创建的可写状态 ✓）。
 
 **怎么在这里跑起来**（WSL 没有 node，用一个缓存的便携 node，不动系统包）：
 ```sh
@@ -218,6 +262,11 @@ d=$HOME/.cache/hicar7-node        # 一次性：curl node-v22.12.0-linux-x64.tar
 
 **这几行曾经互相矛盾**（repo 说 `oapcontroller.service`、unit 写 `multi-user.target`；repo 说 `after: winston`、unit 写 `network.target`；unit 里还有我编出来的 `Before=oap-mainapp.service`）。现在装机干跑会**直接读装上去的 unit 内容**做断言，再出现这种漂移就会红。
 
+> **2026-12-10 起还多了一道专门门禁**：`tools/pack/check-repo-manifest.js`（已挂进总闸，`6 checks`）。
+> 它把这份 `service` 块与**随包 unit**做**两向**比对 —— 不只查"repo 里的每条在 unit 里找得到"，也查"unit 里的
+> `After=` 没有多余项"（单向比较曾被我的反向验证抓出过一次假绿 ✗）。同一支还核对
+> `mgu-repo.json` 每条的 `id`/`version` ↔ 它自己那份清单，以及 app 的 `requires` ↔ 我们的 tool 版本。
+
 ## 6.2 车主怎么用这条布局
 
 - **HTTPS**：`Add source` 里填 catalog 的 https 地址（`url` 相对 catalg 解析）。
@@ -228,7 +277,7 @@ d=$HOME/.cache/hicar7-node        # 一次性：curl node-v22.12.0-linux-x64.tar
 
 | 缺 | 说明 |
 |---|---|
-| 图标 | catalog 的 `icon`（PNG ≤128 KiB）与 `iconSha256`；Store 列表用 |
-| 多语言 | `texts`（`{"zh-CN": {"title","description"}}` 等） |
-| 发布自动化 | 上游用 `release/release.js`（stamp/check/publish）；我们目前是手写 catalog + 脚本 |
-| app 的 UI 描述 | 仍是 §4 里那条：`rhmiData/uiDescriptions/ID7/*` 是生成物，未产出前 app 装上也不会有 tile |
+| 图标 | catalog 的 `icon`（PNG ≤128 KiB）与 `iconSha256`；Store 列表用（**应用包内的 140×140 图标已有** ✓，缺的是 catalog 层那张） |
+| 多语言 | catalog 的 `texts`（`{"zh-CN": {"title","description"}}` 等）；**界面/入口点文案的 37 个 locale 已有** ✓ |
+| 发布自动化 | 上游用 `release/release.js`（stamp/check/publish）；我们目前是手写 catalog + 脚本（`make-dist` + `sync-catalog` + `validate-catalog` ✓） |
+| ~~app 的 UI 描述~~ | ✅ **已产出**：`rhmiData/uiDescriptions/ID7/*` 由 `apps/hicar7_app/tools/gen_rhmi.js` 生成、`test_rhmi.js` 断言（本节此前照抄 §4 的旧缺口 ✗） |

@@ -1,14 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// hicar7-recv —— BMW MGU (iDrive 7) HiCar 车机端原生服务（M2 之前的骨架）
+// hicar7-recv —— BMW MGU (iDrive 7) HiCar 车机端原生服务
 //
-// 本文件现在只提供入口点与自检：
-//   hicar7-recv --version     打印版本
-//   hicar7-recv --selftest    跑协议核心的自检（不联网、不碰车辆）
-//   无参数                     受监控的空转循环（systemd 拉起后等待 M2 实现；收到 SIGTERM 干净退出）
+// 车机上真正跑的是 `--serve`（随包的 unit 就是这么起的）：协议 / 媒体 / 输入 / 音频 / 无线都在那里。
+// 本文件是**入口点与自检**：
+//   hicar7-recv --serve …      长驻服务（有线与无线共用一套 SocketRunner 泵；选项见启动时的 `usage:`）
+//   hicar7-recv --version      打印版本
+//   hicar7-recv --selftest     协议核心自检（不联网、不碰车辆；`check.sh` 用它）
+//   hicar7-recv --selfcheck    只读环境自检（装机前/排障）
+//   hicar7-recv --check-radio  只读：这块网卡现在能不能开热点、为什么不能
+//   hicar7-recv --smoke-*      诊断模式（listen / video / applink）
+//   无参数                     受监控的空转循环（**只为兜底**：万一有人不带参数起进程也不该退出）
 //
-// 为什么无参数时空转而不是直接退出：车机的 tool 单元由 updater 合成为 Restart=always
+// 无参数为什么空转：tool 单元（分支通道）由 updater 合成 Restart=always
 // （mgu-store native/mgu-updater/js/sources.js:716-717），立即退出会变成重启风暴。
-// **M2 之前不要把本组件装到车上**（见 docs/packaging.md）。
+// 我们随包的 unit 走 `--serve …` ⇒ 车上不会走到这条分支 ✓。
 #include <csignal>
 #include <chrono>
 #include <cstdint>
@@ -34,7 +39,9 @@
 
 namespace {
 
-constexpr const char* kVersion = "0.1.0";
+// 服务自报的版本。必须与 native/hicar7-recv/component.json 的 version 一致
+// （`--version` 与 `--selftest` 都打它，而 `check.sh` 的自证式诊断会把 `selftest: ok (x.y.z)` 打在装机日志里 ✓）。
+constexpr const char* kVersion = "0.1.2";
 
 volatile std::sig_atomic_t g_stop = 0;
 
@@ -96,7 +103,11 @@ int self_test() {
 int idle_loop() {
   std::signal(SIGTERM, on_signal);
   std::signal(SIGINT, on_signal);
-  std::printf("hicar7-recv %s: protocol service not implemented yet (M2); idling\n", kVersion);
+  /* 这条是**兜底**，不是"功能未实现"：车上跑的是 `--serve …`（见本文件顶部）。
+     真走到这里说明有人没带参数起了进程 —— 打印一句可自查的话，然后受监控地空转
+     （立即退出会变成 systemd/unpacker 的重启风暴，见顶部注释）。 */
+  std::printf("hicar7-recv %s: no mode argument (idling); run with --serve for the receiver, --selftest for a check\n",
+              kVersion);
   std::fflush(stdout);
   while (!g_stop) {
     struct timespec ts;
@@ -463,7 +474,7 @@ int main(int argc, char** argv) {
                   "  --smoke-video <path>   自检：写合成帧到帧文件并读回验证（M3 上机 bring-up）\n"
                   "  --smoke-applink <control> <events>  自检：跑应用链路（行分隔 JSON；路径可用 tcp:host:port）\n"
                   "  --serve                正式模式：跑真会话（选项见下）\n"
-                  "     --identity <path>   身份文件（默认 /var/opt/hicar7-recv/openhc-identity.json）\n"
+                  "     --identity <path>   身份文件（默认 /var/opt/hicar7-recv/current/openhc-identity.json）\n"
                   "     --control/--events <path>  应用 socket（默认 /run/hicar7-recv/{control,events}.sock）\n"
                   "     --capture <path>    把投屏访问单元原样落盘（车机上用 ffmpeg 验）\n"
                   "     --frames <path>     帧文件路径（默认 /dev/shm/mgu-video-hicar7；**注入解码器后**才写）\n"

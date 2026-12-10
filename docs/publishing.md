@@ -125,7 +125,12 @@ git -C src/<dir> status --porcelain     # 必须是空输出：上游零改动 �
 | 前提 | 为什么 | 本车实测 |
 |---|---|---|
 | `mgu-deploy` ≥ **0.7.0** | 我们的 tool 条目声明了 `requires` | 车上现成 **0.8.36** ✓ |
-| 一个提供 `renderer` 能力的工具，**且 ≥ `mgu-render 0.6.29`** | 应用声明了 `mguNeeds: ["renderer"]`；上游在 **0.6.29** 才加上 `mguProvides: "renderer"` ⇒ **更旧会让应用安装被拒** ✗ | `probe-readonly.sh` 的「前置能力 · renderer」段给结论 |
+| 一个提供 `renderer` 能力的工具（版本须 **≥ `mgu-render 0.6.26`**） | 应用声明了 `mguNeeds: ["renderer"]`，缺提供者 Store 会直接拒绝；`0.6.26` 是**功能门槛**（NV12/整屏触摸区/多指/`alive()` 分别在 ≥0.6.24/≥0.6.25/≥0.6.21/≥0.6.26 才有） | 车上 **0.6.26** ✓，`probe-readonly.sh` 的「前置能力 · renderer」段给结论 |
+
+> ⚠️ **更正（2026-12-10）**：本表以前写"上游在 **0.6.29** 才加上 `mguProvides: "renderer"`，更旧会被拒"✗ ——
+> 那是**浅克隆**造成的误读。上游**全量**历史里 `mgu-render/component.json` 从第一个提交（`e9da2bd`，0.3.0，
+> 2026-10-27）就有 `mguProvides: "renderer"`（0.6.12/0.6.25/0.6.26 全都有）；与能力声明配套的**安装端**支持是
+> **mgu-deploy/mgu-updater `0.4.0`**（`deploy/CHANGELOG.md`），实车 0.8.36 ✓ 满足。⇒ **不需要为了"能力声明"去升级渲染器**。
 
 缺任何一条，Store 会**直接拒绝**安装 —— 这不是我们的 bug，是前置没满足。
 
@@ -138,7 +143,7 @@ git -C src/<dir> status --porcelain     # 必须是空输出：上游零改动 �
 
 - GitHub Release 资产：
   `https://github.com/<owner>/<repo>/releases/download/catalog/catalog.json`
-  ⇒ 产物自动解析为 `…/releases/download/catalog/hicar7-recv@0.1.1.tgz` ✓
+  ⇒ 产物自动解析为 `…/releases/download/catalog/hicar7-recv@0.1.2.tgz` ✓
 - 任意 HTTPS 静态主机：把 `dist/`（`catalog.json` + 两个 `.tgz` **并排**）原样放上去，
   源填 `https://<host>/<路径>/catalog.json` ✓
 
@@ -178,8 +183,8 @@ git -C src/<dir> status --porcelain     # 必须是空输出：上游零改动 �
 
 | 产物 | 文件名 | 字节 | sha256 |
 |---|---|---|---|
-| tool 包 | `hicar7-recv@0.1.1.tgz` | 939863 字节 | `6cc7c342…` |
-| 应用包 | `hicar7_app@0.1.1.tgz` | 127312 字节 | `a7a1f90f…` |
+| tool 包 | `hicar7-recv@0.1.2.tgz` | 940775 字节 | `2ef7458e…` |
+| 应用包 | `hicar7_app@0.1.2.tgz` | 127718 字节 | `9599c06b…` |
 
 ### 5.5 本仓库的实际取值（2026-12-04 起）
 
@@ -249,8 +254,9 @@ Get-ChildItem -Recurse -File |
 #    · tools/ 里那几个脚本已改成**相对推导 / `$HOME` + 通配**（2026-12-04 修完，① 现在应为 0 命中）✓
 ```
 
-> **发布面里有一处"故意带出去"的东西** ✓：`hicar7-recv@0.1.1.tgz` **内含身份文件 `openhc-identity.json`**
-> （装机后自动落到 `/var/opt/hicar7-recv/openhc-identity.json`，`0600`）。它**不在仓库里** —— 是打包时从仓库外
+> **发布面里有一处"故意带出去"的东西** ✓：`hicar7-recv@0.1.2.tgz` **内含身份文件 `openhc-identity.json`**
+> （装机后自动落到 `/var/opt/hicar7-recv/current/openhc-identity.json`，`0600`；⚠️ 在 `current/` 下，
+> 2026-12-10 更正 —— 随包文件都进 `versions/<版本>/`）。它**不在仓库里** —— 是打包时从仓库外
 > **暂存**进组件目录、打完立刻删掉（`tools/pack/make-dist.ps1`），而且它取自**公开的 OpenHC APK**
 > ⇒ **不构成新增泄露** ✓；若不想让它随公开包走，就别把含身份的 tool 包传到公开 Release（改为私下交付）✓。
 > 细节见 [runbook-mgu.md](runbook-mgu.md) §2.2 与 [packaging.md](packaging.md) §6。
@@ -287,7 +293,7 @@ Select-String -Path .gitignore -Pattern '^!'      # 期望：没有输出
 - 打包后抽查一次包内容：
 
 ```sh
-tar -tzf dist/hicar7_app@0.1.1.tgz | grep -E 'LICENSE|NOTICE'
+tar -tzf dist/hicar7_app@0.1.2.tgz | grep -E 'LICENSE|NOTICE'
 ```
 
 ### 6.4 文档无死链 + 口径一致

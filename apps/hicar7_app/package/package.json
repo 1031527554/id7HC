@@ -1,6 +1,6 @@
 {
   "name": "hicar7_app",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "HiCar on iDrive 7: connect a Huawei phone, show its screen, take input",
   "private": false,
   "main": "javascript/app.js",
@@ -19,6 +19,7 @@
   "files": [
     "package.json",
     "manifest.json",
+    "permissions.json",
     "rhmiData",
     "javascript",
     "npm-shrinkwrap.json"
